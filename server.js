@@ -76,7 +76,7 @@ function renderQrSvg(urlText) {
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges" role="img" aria-label="QR code">` +
     `<rect width="${size}" height="${size}" fill="#ffffff"/>` +
-    `<path d="${d}" fill="#0a0a14"/>` +
+    `<path d="${d}" fill="#000000"/>` +
     `</svg>`
   );
 }
@@ -90,6 +90,17 @@ export function createHubServer(options = {}) {
   app.use(express.json({ limit: "64kb" }));
 
   // Static files
+  app.get("/manifest.webmanifest", (_req, res) => {
+    res.type("application/manifest+json");
+    res.setHeader("Cache-Control", "no-cache");
+    res.sendFile(path.join(PUBLIC_DIR, "manifest.webmanifest"));
+  });
+  app.get("/sw.js", (_req, res) => {
+    res.type("application/javascript");
+    res.setHeader("Cache-Control", "no-cache");
+    res.setHeader("Service-Worker-Allowed", "/");
+    res.sendFile(path.join(PUBLIC_DIR, "sw.js"));
+  });
   app.use(express.static(PUBLIC_DIR, { extensions: ["html"] }));
 
   // Health

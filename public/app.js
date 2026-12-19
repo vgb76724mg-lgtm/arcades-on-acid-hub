@@ -1,3 +1,4 @@
+import { createAoaAudio, mountFairgroundButton } from "/aoaFairground.js";
 const $ = (id) => document.getElementById(id);
 
 const isTvMode = window.location.pathname.startsWith("/tv");
@@ -76,6 +77,8 @@ function setupModeAndQr() {
     $("viewToggleBtn").href = "/tv";
   }
   const joinUrl = window.location.origin + "/";
+  if (isTvMode && $("qrKicker")) $("qrKicker").textContent = "SCAN WITH PHONE TO PLAY";
+  if ($("modalQrImg")) $("modalQrImg").src = "/api/qr.svg?text=" + encodeURIComponent(joinUrl);
   $("qrUrlText").textContent = joinUrl.replace(/^https?:\/\//, "");
   $("qrImg").src = "/api/qr.svg?text=" + encodeURIComponent(joinUrl);
 }
@@ -298,6 +301,28 @@ function wireEvents() {
     const open = $("qrCard").classList.toggle("open");
     qtb.setAttribute("aria-expanded", String(open));
   });
+  // How it works pop-up
+  const howBtn = $("howItWorksBtn");
+  if (howBtn) {
+    const openHow = () => {
+      $("howModal").hidden = false;
+      howBtn.setAttribute("aria-expanded", "true");
+      $("howDoneBtn").focus({ preventScroll: true });
+    };
+    const closeHow = () => {
+      if ($("howModal").hidden) return;
+      $("howModal").hidden = true;
+      howBtn.setAttribute("aria-expanded", "false");
+      howBtn.focus({ preventScroll: true });
+    };
+    howBtn.setAttribute("aria-expanded", "false");
+    howBtn.addEventListener("click", openHow);
+    $("howCloseBtn").addEventListener("click", closeHow);
+    $("howDoneBtn").addEventListener("click", closeHow);
+    $("howModal").addEventListener("click", (e) => { if (e.target === $("howModal")) closeHow(); });
+    window.addEventListener("keydown", (e) => { if (e.key === "Escape") closeHow(); });
+  }
+
   $("ownerBtn").addEventListener("click", openOwnerModal);
   $("ownerCloseBtn").addEventListener("click", closeOwnerModal);
   $("ownerModal").addEventListener("click", (e) => { if (e.target === $("ownerModal")) closeOwnerModal(); });
@@ -351,3 +376,49 @@ setupModeAndQr();
 wireEvents();
 loadGames();
 window.__hub = { getConfig: () => config, openGameModal, openOwnerModal };
+
+
+// ---- Hub sound: mute toggle + subtle fairground ambience toggle, brass token drop on tapping a game card ----
+const HUB_SOUND_KEY = "aoa_hub_sound_v1";
+let hubMuted = false;
+try { hubMuted = !!(JSON.parse(localStorage.getItem(HUB_SOUND_KEY) || "{}").muted); } catch { /* */ }
+const hubAudio = createAoaAudio({ storageKey: "aoa_hub_fairground_v1", fairDefault: false, isMuted: () => hubMuted, getVolume: () => 1 });
+hubAudio.attach();
+(function setupHubSound() {
+  const bar = $("hubSoundBar");
+  if (!bar) return;
+  const mute = document.createElement("button");
+  mute.type = "button"; mute.className = "pill-btn hub-mute-btn"; mute.dataset.testid = "btn-hub-mute";
+  const paint = () => { mute.textContent = hubMuted ? "🔇" : "🔊"; mute.title = hubMuted ? "Hub sounds: muted" : "Hub sounds: on"; mute.setAttribute("aria-pressed", String(!hubMuted)); mute.setAttribute("aria-label", mute.title); };
+  mute.addEventListener("click", () => { hubMuted = !hubMuted; try { localStorage.setItem(HUB_SOUND_KEY, JSON.stringify({ muted: hubMuted })); } catch { /* */ } paint(); if (!hubMuted) { hubAudio.unlock(); hubAudio.playCoinClink(2); } });
+  paint();
+  bar.appendChild(mute);
+  mountFairgroundButton(hubAudio, bar);
+  document.addEventListener("click", (e) => {
+    const t = e.target;
+    if (t && t.closest && (t.closest(".tile") || t.closest("#modalActions .launch-btn"))) { hubAudio.unlock(); hubAudio.playTokenDrop(); }
+  }, true);
+})();
+window.__hubAudio = hubAudio;
+
+
+/* OLL-330: gentle next-step pulse on playable cabinets while the hub is idle */
+(function nextStepPulse() {
+  let idleTimer = 0;
+  const anyModalOpen = () => ["gameModal", "ownerModal", "howModal"].some((id) => { const m = document.getElementById(id); return m && !m.hidden; });
+  function sync() {
+    const idle = !anyModalOpen() && !document.hidden;
+    document.querySelectorAll(".tile.playable").forEach((el, i) => {
+      el.classList.toggle("aoa-next-pulse", idle && i < 2);
+    });
+    const play = document.querySelector("#modalActions .launch-btn[data-launch='play']");
+    const modal = document.getElementById("gameModal");
+    if (play) play.classList.toggle("aoa-next-pulse", !!(modal && !modal.hidden));
+  }
+  function bump() { clearTimeout(idleTimer); document.querySelectorAll(".aoa-next-pulse").forEach((el) => el.classList.remove("aoa-next-pulse")); idleTimer = setTimeout(sync, 1200); }
+  ["pointerdown", "keydown", "scroll", "touchstart"].forEach((ev) => window.addEventListener(ev, bump, { passive: true }));
+  const obs = new MutationObserver(() => setTimeout(sync, 30));
+  ["gameModal", "ownerModal", "howModal", "tileGrid"].forEach((id) => { const el = document.getElementById(id); if (el) obs.observe(el, { attributes: true, childList: true, subtree: id === "tileGrid" }); });
+  document.addEventListener("visibilitychange", sync);
+  idleTimer = setTimeout(sync, 900);
+})();

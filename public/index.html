@@ -5,21 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Arcades on Acid — Game Hub</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Arcades" />
+  <meta name="theme-color" content="#0b0918" />
   <link rel="stylesheet" href="/styles.css" />
   <meta property="og:title" content="Arcades on Acid — Free Play Arcade & Pub Games" />
   <meta property="og:description" content="Perp Boy, Perpoker Face, Seaside 90-Ball Bingo, Acid Pontoon, and Acid Roulette — free play on phone or TV." />
-  <meta property="og:url" content="https://arcades-on-acid-hub.onrender.com/" />
-  <meta property="og:type" content="website" />
-  <meta property="og:image" content="https://arcades-on-acid-hub.onrender.com/og-arcades-on-acid.jpg" />
-  <meta property="og:image:secure_url" content="https://arcades-on-acid-hub.onrender.com/og-arcades-on-acid.jpg" />
-  <meta property="og:image:type" content="image/jpeg" />
-  <meta property="og:image:width" content="1280" />
-  <meta property="og:image:height" content="720" />
-  <meta property="og:image:alt" content="Arcades on Acid game hub" />
+  <meta property="og:image" content="/og-arcades-on-acid.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Arcades on Acid — Free Play Arcade & Pub Games" />
-  <meta name="twitter:description" content="Perp Boy, Perpoker Face, Seaside 90-Ball Bingo, Acid Pontoon, and Acid Roulette — free play on phone or TV." />
-  <meta name="twitter:image" content="https://arcades-on-acid-hub.onrender.com/og-arcades-on-acid.jpg" />
+  <meta name="twitter:image" content="/og-arcades-on-acid.jpg" />
 </head>
 <body>
   <div class="bg-grid" aria-hidden="true"></div>
@@ -39,9 +37,11 @@
         <p class="hub-subtitle" id="hubSubtitle">5 free browser games on phone or TV — no download, no sign-up. Play solo or text a link to mates &amp; family.</p>
         <div class="header-actions">
           <a id="viewToggleBtn" class="pill-btn" href="/tv">📺 TV Mode</a>
+          <button id="howItWorksBtn" class="pill-btn how-btn" type="button" aria-haspopup="dialog" aria-controls="howModal"><span class="how-q" aria-hidden="true">?</span> How it works</button>
           <button id="filterAllBtn" class="pill-btn active" type="button" data-filter="all">All Cabinets <span id="countAll">7</span></button>
           <button id="filterPlayableBtn" class="pill-btn" type="button" data-filter="playable">Playable Now <span id="countPlayable">3</span></button>
           <button id="qrToggleBtn" class="pill-btn qr-toggle-btn" type="button" aria-expanded="false">📱 QR</button>
+          <span id="hubSoundBar" class="hub-sound-bar" aria-label="Sound"></span>
           <button id="ownerBtn" class="pill-btn owner-btn" type="button" title="Owner Tile Switchboard" aria-label="Owner Tile Switchboard">⚙️ Owner</button>
         </div>
       </div>
@@ -52,7 +52,7 @@
           <img id="qrImg" class="qr-img" src="/api/qr.svg" alt="Scan QR code to open Arcades on Acid Hub on your phone" />
         </div>
         <div class="qr-copy">
-          <div class="qr-kicker">SCAN ON PHONE</div>
+          <div class="qr-kicker" id="qrKicker">SCAN ON PHONE</div>
           <div class="qr-headline">Point Camera · Jump Right In</div>
           <div class="qr-url" id="qrUrlText"></div>
           <div class="qr-sub">No logins · No app installs</div>
@@ -87,6 +87,12 @@
         <p class="modal-headline" id="modalHeadline"></p>
         <ul class="modal-bullets" id="modalBullets"></ul>
         <div class="modal-actions" id="modalActions"></div>
+        <!-- TV only: big join QR stays visible while a cabinet card is open on the TV -->
+        <div class="modal-qr" id="modalQr" aria-label="Scan with phone to play">
+          <img id="modalQrImg" alt="QR code: scan with phone to play" />
+          <div class="modal-qr-label">📱 Scan with phone to play</div>
+          <div class="modal-qr-sub">No logins · No app installs</div>
+        </div>
       </div>
     </div>
   </div>
@@ -121,6 +127,48 @@
     </div>
   </div>
 
+  <!-- HOW IT WORKS MODAL (3 ultra-simple steps) -->
+  <div class="modal-backdrop" id="howModal" hidden role="dialog" aria-modal="true" aria-labelledby="howModalTitle">
+    <div class="modal-card how-card">
+      <button class="modal-close" id="howCloseBtn" type="button" aria-label="Close">✕</button>
+      <div class="how-head">
+        <h2 class="how-title" id="howModalTitle">How it works</h2>
+        <p class="how-sub">3 easy steps — that's it!</p>
+      </div>
+      <ol class="how-steps">
+        <li class="how-step">
+          <div class="how-num" aria-hidden="true">1</div>
+          <div class="how-icon" aria-hidden="true">🕹️</div>
+          <div class="how-text">
+            <h3>Play Solo</h3>
+            <p>Tap any game and jump straight in. Free, no download, no sign-up.</p>
+          </div>
+        </li>
+        <li class="how-step">
+          <div class="how-num" aria-hidden="true">2</div>
+          <div class="how-icon" aria-hidden="true">📺</div>
+          <div class="how-text">
+            <h3>Play on TV + Phones</h3>
+            <p>Open this page on a smart TV or laptop, tap <strong>TV Mode</strong>, then point your phone camera at the QR code on screen.</p>
+          </div>
+        </li>
+        <li class="how-step">
+          <div class="how-num" aria-hidden="true">3</div>
+          <div class="how-icon" aria-hidden="true">📨</div>
+          <div class="how-text">
+            <h3>Invite Friends &amp; Family</h3>
+            <p>Tap <strong>Invite Friend</strong> inside any game — your phone pops straight open to Contacts, Messages &amp; WhatsApp with the table link ready to send in one tap.</p>
+          </div>
+        </li>
+      </ol>
+      <p class="how-install">📲 Install as an app: tap <strong>Share</strong> → <strong>Add to Home Screen</strong> on iPhone (or <strong>Install App</strong> on Android).</p>
+      <button class="how-done-btn" id="howDoneBtn" type="button">Got it — Let's Play</button>
+    </div>
+  </div>
+
   <script type="module" src="/app.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) window.addEventListener("load", () => { navigator.serviceWorker.register("/sw.js").catch(() => {}); });
+  </script>
 </body>
 </html>
