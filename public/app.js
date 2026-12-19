@@ -172,8 +172,8 @@ function openGameModal(gameId) {
     const entries = [
       ["play", "▶ Play Now", "launch-btn"],
       ["tv", "📺 Open TV Mode", "launch-btn secondary"],
-      ["hand", "🃏 Phone Hand", "launch-btn secondary"],
-      ["ticket", "🎟️ Phone Ticket", "launch-btn secondary"],
+      ["hand", "📺 Join a TV Game", "launch-btn secondary"],
+      ["ticket", "📺 Join a TV Game", "launch-btn secondary"],
     ];
     let count = 0;
     for (const [key, label, cls] of entries) {
