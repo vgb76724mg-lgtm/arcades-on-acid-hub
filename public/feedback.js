@@ -13,6 +13,7 @@ const CSS = [
 "#hubFb.on{opacity:1;transform:translateX(-50%) translateY(0)}",
 "@media (max-width:520px){#hubFb{top:calc(8px + env(safe-area-inset-top,0px));bottom:auto;transform:translateX(-50%) translateY(-12px)}#hubFb.on{transform:translateX(-50%) translateY(0)}}",
 "#hubFb *{box-sizing:border-box}",
+"#hubFb:focus-within,#hubFb.typing{top:calc(10px + env(safe-area-inset-top, 0px));bottom:auto}",
 "#hubFb .fbHead{display:flex;align-items:center;justify-content:space-between;gap:8px}",
 "#hubFb .fbTitle{font:800 16px/1.2 Georgia,'Times New Roman',serif;color:#ffc83d}",
 "#hubFb .fbX{flex:0 0 auto;width:30px;height:30px;border-radius:50%;border:1px solid #ffc83d;background:transparent;color:#ffc83d;font-size:18px;line-height:1;cursor:pointer;padding:0}",
@@ -22,7 +23,7 @@ const CSS = [
 "#hubFb .fbMood .e{font-size:26px;line-height:1.1}",
 "#hubFb .fbMood.sel{border-color:#a6ff2e;background:#332a70;box-shadow:0 0 0 2px rgba(166,255,46,.3)}",
 "#hubFb .fbNoteRow{display:flex;gap:6px;margin-top:8px}",
-"#hubFb .fbNote{flex:1 1 auto;min-width:0;height:38px;border-radius:10px;border:1px solid #3a2f78;background:#fffaf0;color:#1a1a1a;padding:0 9px;font:500 14px system-ui,sans-serif}",
+"#hubFb .fbNote{flex:1 1 auto;min-width:0;height:38px;border-radius:10px;border:1px solid #3a2f78;background:#fffaf0;color:#1a1a1a;padding:0 9px;font:500 16px system-ui,sans-serif;-webkit-user-select:text;user-select:text;touch-action:manipulation}",
 "#hubFb .fbSend{flex:0 0 auto;height:38px;padding:0 14px;border-radius:10px;border:2px solid #ffc83d;background:#ffc83d;color:#1b1206;font:800 14px system-ui,sans-serif;cursor:pointer}",
 "#hubFb .fbSend:disabled{opacity:.45;cursor:default}",
 "#hubFb .fbThanks{text-align:center;font:800 17px/1.3 Georgia,serif;color:#ffc83d;padding:14px 4px}",
@@ -43,19 +44,26 @@ function form() {
   card.innerHTML = "<div class='fbHead'><div class='fbTitle'>How's Arcades on Acid feeling?</div><button type='button' class='fbX' aria-label='Close feedback'>×</button></div>"
     + "<div class='fbNudge'>Tap a face — takes 2 secs &amp; helps us polish the arcade!</div>"
     + "<div class='fbRow'>" + MOODS.map(([m, e, l]) => "<button type='button' class='fbMood' data-mood='" + m + "' aria-pressed='false'><span class='e'>" + e + "</span><span>" + l + "</span></button>").join("") + "</div>"
-    + "<div class='fbNoteRow'><input class='fbNote' type='text' maxlength='180' placeholder='Quick note? (optional)' aria-label='Quick note (optional)'><button type='button' class='fbSend' disabled>Send</button></div>";
+    + "<div class='fbNoteRow'><input class='fbNote' type='text' enterkeyhint='send' maxlength='180' placeholder='Quick note? (optional)' aria-label='Quick note (optional)'><button type='button' class='fbSend' disabled>Send</button></div>";
   const send = card.querySelector(".fbSend");
   card.querySelector(".fbX").onclick = () => close(true);
   card.querySelectorAll(".fbMood").forEach(b => b.onclick = () => {
     sel = b.dataset.mood;
     card.querySelectorAll(".fbMood").forEach(x => { x.classList.toggle("sel", x === b); x.setAttribute("aria-pressed", String(x === b)); });
-    send.disabled = false;
+    syncSend();
   });
+  const inp = card.querySelector(".fbNote");
+  const syncSend = () => { send.disabled = !(sel || (inp.value || "").trim()); };
+  inp.addEventListener("input", syncSend);
+  inp.addEventListener("focus", () => card.classList.add("typing"));
+  inp.addEventListener("blur", () => card.classList.remove("typing"));
+  inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); syncSend(); if (!send.disabled) submit(); } });
   send.onclick = submit;
 }
 async function submit() {
-  if (!sel) return;
-  const mood = sel, note = (card.querySelector(".fbNote").value || "").trim().slice(0, 180);
+  const note = (card.querySelector(".fbNote").value || "").trim().slice(0, 180);
+  if (!sel && !note) return;
+  const mood = sel || "note";
   ls.set(K_DONE, String(Date.now())); pending = false;
   try {
     await fetch("/api/feedback", { method: "POST", headers: { "Content-Type": "application/json" },
@@ -70,6 +78,7 @@ function modalOpen() {
 function open() {
   if (isTv) return;
   clearTimeout(openTimer); clearTimeout(autoCloseTimer);
+  ls.set(K_DISMISS, String(Date.now())); pending = false; // OLL-357: 24h cooldown starts the moment it shows
   build(); form(); card.hidden = false;
   requestAnimationFrame(() => card.classList.add("on"));
 }
