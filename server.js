@@ -103,6 +103,27 @@ export function createHubServer(options = {}) {
   });
   app.use(express.static(PUBLIC_DIR, { extensions: ["html"] }));
 
+  // Spaced-out emoji feedback votes (in-memory, capped 200) + best-effort JSONL log on disk.
+  const feedbackVotes = [];
+  const FEEDBACK_MOODS = ["love", "happy", "meh", "poor", "angry"];
+  app.post("/api/feedback", express.json({ limit: "4kb" }), (req, res) => {
+    const b = req.body && typeof req.body === "object" ? req.body : {};
+    const mood = String(b.mood || "");
+    if (!FEEDBACK_MOODS.includes(mood)) return res.status(400).json({ ok: false, error: "bad mood" });
+    const str = (v, n) => String(v == null ? "" : v).trim().slice(0, n);
+    const entry = { ts: new Date().toISOString(), game: "arcades-on-acid-hub", mood, note: str(b.note, 180), page: str(b.page, 60) };
+    feedbackVotes.push(entry);
+    if (feedbackVotes.length > 200) feedbackVotes.splice(0, feedbackVotes.length - 200);
+    const logPath = process.env.FEEDBACK_LOG || "/tmp/aoa_hub_feedback.jsonl";
+    fs.appendFile(logPath, JSON.stringify(entry) + "\n", () => {});
+    res.json({ ok: true });
+  });
+  app.get("/api/feedback", (_q, res) => {
+    const summary = { love: 0, happy: 0, meh: 0, poor: 0, angry: 0 };
+    for (const v of feedbackVotes) summary[v.mood]++;
+    res.set("Cache-Control", "no-store").json({ count: feedbackVotes.length, summary, recent: feedbackVotes.slice(-50).reverse() });
+  });
+
   // Health
   app.get("/api/health", (_req, res) => {
     res.json({ ok: true, service: "arcades-on-acid-hub", version: "1.0.0" });
