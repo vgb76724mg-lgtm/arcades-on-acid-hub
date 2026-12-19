@@ -1,0 +1,4 @@
+node_modules/
+hub-overrides.json
+*.log
+verify/

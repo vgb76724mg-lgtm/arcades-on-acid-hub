@@ -1,0 +1,353 @@
+const $ = (id) => document.getElementById(id);
+
+const isTvMode = window.location.pathname.startsWith("/tv");
+let config = { hubTitle: "ARCADES ON ACID", hubSubtitle: "", games: [] };
+let currentFilter = "all";
+let ownerPinSession = "";
+let activeModalGameId = null;
+
+const EMBLEMS = {
+  kart: `<svg viewBox="0 0 120 120" aria-hidden="true">
+    <defs><linearGradient id="kg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ff2e63"/><stop offset="100%" stop-color="#ffb703"/></linearGradient></defs>
+    <circle cx="60" cy="60" r="52" fill="#180d2e" stroke="url(#kg)" stroke-width="5"/>
+    <path d="M18 76 L32 54 L66 48 L92 58 L102 74 L94 82 L26 82 Z" fill="url(#kg)" stroke="#fff" stroke-width="2.5"/>
+    <rect x="44" y="38" width="22" height="14" rx="5" fill="#fff"/>
+    <circle cx="36" cy="82" r="12" fill="#111" stroke="#ffd166" stroke-width="4"/>
+    <circle cx="84" cy="82" r="12" fill="#111" stroke="#ffd166" stroke-width="4"/>
+    <path d="M26 28 h10 v10 h-10 z M46 28 h10 v10 h-10 z M66 28 h10 v10 h-10 z M36 38 h10 v8 h-10 z M56 38 h10 v8 h-10 z" fill="#fff" opacity=".85"/>
+  </svg>`,
+  bandit: `<svg viewBox="0 0 120 120" aria-hidden="true">
+    <rect x="14" y="18" width="80" height="84" rx="14" fill="#231036" stroke="#f7b500" stroke-width="5"/>
+    <rect x="24" y="38" width="60" height="30" rx="6" fill="#fff8dc" stroke="#ff3b30" stroke-width="3"/>
+    <text x="34" y="61" font-family="Impact,sans-serif" font-size="24" fill="#ff3b30">7</text>
+    <text x="50" y="61" font-family="Impact,sans-serif" font-size="24" fill="#00a86b">7</text>
+    <text x="66" y="61" font-family="Impact,sans-serif" font-size="24" fill="#ff3b30">7</text>
+    <rect x="26" y="76" width="16" height="12" rx="3" fill="#ff3b30"/>
+    <rect x="46" y="76" width="16" height="12" rx="3" fill="#f7b500"/>
+    <rect x="66" y="76" width="16" height="12" rx="3" fill="#16c172"/>
+    <path d="M94 52 H106 V28" fill="none" stroke="#ffd166" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="106" cy="24" r="9" fill="#ff3b30" stroke="#fff" stroke-width="2.5"/>
+  </svg>`,
+  space: `<svg viewBox="0 0 120 120" aria-hidden="true">
+    <circle cx="60" cy="60" r="52" fill="#0d0824" stroke="#00f5d4" stroke-width="5"/>
+    <circle cx="28" cy="34" r="2.5" fill="#fff"/><circle cx="92" cy="30" r="2" fill="#ffd166"/><circle cx="86" cy="84" r="2.5" fill="#00f5d4"/>
+    <path d="M60 18 L76 62 L92 78 L68 74 L60 92 L52 74 L28 78 L44 62 Z" fill="#9b5de5" stroke="#00f5d4" stroke-width="3"/>
+    <ellipse cx="60" cy="52" rx="7" ry="12" fill="#00f5d4"/>
+    <path d="M54 90 L60 106 L66 90 Z" fill="#ff6b1a"/>
+  </svg>`,
+  street: `<svg viewBox="0 0 120 120" aria-hidden="true">
+    <circle cx="60" cy="60" r="52" fill="#0e1f12" stroke="#ccff33" stroke-width="5"/>
+    <polygon points="22,68 44,44 66,68" fill="#ff6b1a" stroke="#fff" stroke-width="2.5"/>
+    <rect x="28" y="68" width="32" height="26" fill="#ffd166" stroke="#fff" stroke-width="2"/>
+    <polygon points="56,64 78,42 100,64" fill="#00c2ff" stroke="#fff" stroke-width="2.5"/>
+    <rect x="62" y="64" width="32" height="30" fill="#e6f7ff" stroke="#fff" stroke-width="2"/>
+    <path d="M16 96 H104" stroke="#38b000" stroke-width="8" stroke-linecap="round"/>
+    <path d="M26 96 H42 M54 96 H70 M82 96 H96" stroke="#fff" stroke-width="2.5" stroke-dasharray="10 6"/>
+  </svg>`
+};
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function buildArtHtml(game) {
+  if (game.artType === "hero" && game.heroImage) {
+    return `<img class="hero" src="${esc(game.heroImage)}" alt="${esc(game.title)} artwork" />`;
+  }
+  if (game.artType === "crew") {
+    const bg = game.themeBg === "poker" ? "bg-poker" : game.themeBg === "bingo" ? "bg-bingo" : "";
+    const imgs = (game.avatars || []).slice(0, 4).map((src) => `<img src="${esc(src)}" alt="" />`).join("");
+    return `<div class="crew ${bg}">${imgs}</div>`;
+  }
+  const svg = EMBLEMS[game.emblem] || EMBLEMS.space;
+  const mini = (game.avatars || []).slice(0, 2).map((src) => `<img src="${esc(src)}" alt="" />`).join("");
+  return `<div class="emblem">${svg}${mini ? `<div class="mini-crew">${mini}</div>` : ""}</div>`;
+}
+
+function setupModeAndQr() {
+  if (isTvMode) {
+    document.body.classList.add("tv-mode");
+    $("modeChip").textContent = "LIVING-ROOM TV";
+    $("viewToggleBtn").textContent = "📱 Phone View";
+    $("viewToggleBtn").href = "/";
+  } else {
+    $("modeChip").textContent = "ARCADE HUB";
+    $("viewToggleBtn").textContent = "📺 TV Mode";
+    $("viewToggleBtn").href = "/tv";
+  }
+  const joinUrl = window.location.origin + "/";
+  $("qrUrlText").textContent = joinUrl.replace(/^https?:\/\//, "");
+  $("qrImg").src = "/api/qr.svg?text=" + encodeURIComponent(joinUrl);
+}
+
+function renderGrid() {
+  const visibleAll = config.games.filter((g) => g.status !== "hidden");
+  const playable = visibleAll.filter((g) => g.status === "playable");
+  const shown = currentFilter === "playable" ? playable : visibleAll;
+
+  $("countAll").textContent = String(visibleAll.length);
+  $("countPlayable").textContent = String(playable.length);
+  $("hubTitle").textContent = config.hubTitle || "ARCADES ON ACID";
+  $("hubSubtitle").textContent = config.hubSubtitle || "";
+
+  const grid = $("tileGrid");
+  grid.innerHTML = "";
+  $("emptyState").hidden = shown.length > 0;
+
+  for (const game of shown) {
+    const isPlayable = game.status === "playable";
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "tile " + (isPlayable ? "playable" : "coming_soon");
+    card.dataset.id = game.id;
+    card.dataset.status = game.status;
+    card.style.setProperty("--a", game.accent || "#00c2ff");
+    card.style.setProperty("--b", game.accent2 || "#ffd166");
+
+    const linkChips = [];
+    if (isPlayable) {
+      if (game.links?.play) linkChips.push("PLAY");
+      if (game.links?.tv) linkChips.push("TV");
+      if (game.links?.ticket) linkChips.push("TICKET");
+      if (game.links?.hand) linkChips.push("HAND");
+    }
+
+    card.innerHTML = `
+      <div class="tile-top-strip"></div>
+      ${!isPlayable ? `<div class="ribbon">COMING SOON</div>` : ""}
+      <div class="tile-art">${buildArtHtml(game)}</div>
+      <div class="tile-body">
+        <div class="tile-meta">
+          <span>${esc(game.category)}</span>
+          <span>${esc(game.players)}</span>
+        </div>
+        <h2 class="tile-title">${esc(game.title)}</h2>
+        <p class="tile-tag">${esc(game.tagline)}</p>
+        <div class="tile-foot">
+          ${isPlayable
+            ? `<span class="status-badge playable">PLAYABLE</span>`
+            : `<span class="status-badge coming">COMING SOON</span>`
+          }
+          <div class="tile-links">
+            ${isPlayable
+              ? linkChips.map((c) => `<span class="link-chip">${c}</span>`).join("")
+              : `<span class="extra-badge">${esc(game.badgeText || "TEASER")}</span>`
+            }
+          </div>
+        </div>
+      </div>
+    `;
+    card.addEventListener("click", () => openGameModal(game.id));
+    grid.appendChild(card);
+  }
+}
+
+function openGameModal(gameId) {
+  const game = config.games.find((g) => g.id === gameId);
+  if (!game) return;
+  activeModalGameId = gameId;
+
+  const isPlayable = game.status === "playable";
+  const card = $("modalCard");
+  card.style.setProperty("--a", game.accent || "#00c2ff");
+  card.style.setProperty("--b", game.accent2 || "#ffd166");
+
+  $("modalBanner").innerHTML = buildArtHtml(game);
+  $("modalBadges").innerHTML = `
+    <span class="status-badge ${isPlayable ? "playable" : "coming"}">${isPlayable ? "LIVE · PLAYABLE" : "COMING SOON"}</span>
+    <span class="extra-badge">${esc(game.category)}</span>
+    <span class="extra-badge">${esc(game.players)}</span>
+  `;
+  $("modalTitle").textContent = game.title;
+  $("modalTagline").textContent = game.tagline;
+  $("modalHeadline").textContent = game.teaser?.headline || "";
+  $("modalBullets").innerHTML = (game.teaser?.bullets || []).map((b) => `<li>${esc(b)}</li>`).join("");
+
+  const actions = $("modalActions");
+  actions.innerHTML = "";
+  if (isPlayable) {
+    const entries = [
+      ["play", "▶ Play Now", "launch-btn"],
+      ["tv", "📺 Open TV Mode", "launch-btn secondary"],
+      ["hand", "🃏 Phone Hand", "launch-btn secondary"],
+      ["ticket", "🎟️ Phone Ticket", "launch-btn secondary"],
+    ];
+    let count = 0;
+    for (const [key, label, cls] of entries) {
+      const url = game.links?.[key];
+      if (!url) continue;
+      count++;
+      const a = document.createElement("a");
+      a.className = cls;
+      a.href = url;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.textContent = label;
+      a.dataset.launch = key;
+      actions.appendChild(a);
+    }
+    if (count === 0) {
+      const note = document.createElement("div");
+      note.className = "coming-note";
+      note.textContent = "Marked playable — add a game URL in games.json to launch directly.";
+      actions.appendChild(note);
+    }
+  } else {
+    const note = document.createElement("div");
+    note.className = "coming-note";
+    note.textContent = "🕹️ " + (game.badgeText || "IN DEVELOPMENT") + " · FREE PLAY CABINET COMING SOON";
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "launch-btn ghost";
+    closeBtn.textContent = "Back to Cabinets";
+    closeBtn.addEventListener("click", closeGameModal);
+    actions.append(note, closeBtn);
+  }
+
+  $("gameModal").hidden = false;
+  $("modalCloseBtn").focus();
+}
+
+function closeGameModal() {
+  $("gameModal").hidden = true;
+  activeModalGameId = null;
+}
+
+function openOwnerModal() {
+  $("ownerModal").hidden = false;
+  $("pinError").hidden = true;
+  if (ownerPinSession) {
+    $("ownerPinGate").hidden = true;
+    $("ownerBoard").hidden = false;
+    renderOwnerBoard();
+  } else {
+    $("ownerPinGate").hidden = false;
+    $("ownerBoard").hidden = true;
+    $("pinInput").value = "";
+    $("pinInput").focus();
+  }
+}
+
+function closeOwnerModal() {
+  $("ownerModal").hidden = true;
+}
+
+function renderOwnerBoard() {
+  const list = $("ownerList");
+  list.innerHTML = "";
+  for (const game of config.games) {
+    const row = document.createElement("div");
+    row.className = "owner-row";
+    row.dataset.gameId = game.id;
+    row.innerHTML = `
+      <div>
+        <div class="row-title">${esc(game.title)}</div>
+        <div class="row-sub">${esc(game.category)} · Default: ${esc(game.defaultStatus.replace("_", " ").toUpperCase())}</div>
+      </div>
+      <div class="seg" role="group" aria-label="Status for ${esc(game.title)}">
+        <button type="button" data-status="playable" class="${game.status === "playable" ? "on" : ""}">PLAYABLE</button>
+        <button type="button" data-status="coming_soon" class="${game.status === "coming_soon" ? "on" : ""}">SOON</button>
+        <button type="button" data-status="hidden" class="${game.status === "hidden" ? "on" : ""}">HIDDEN</button>
+      </div>
+    `;
+    row.querySelectorAll(".seg button").forEach((btn) => {
+      btn.addEventListener("click", () => updateGameStatus(game.id, btn.dataset.status));
+    });
+    list.appendChild(row);
+  }
+}
+
+async function updateGameStatus(id, status) {
+  $("ownerStatusMsg").textContent = "Saving…";
+  const res = await fetch("/api/owner/game", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ pin: ownerPinSession, id, status }),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    $("ownerStatusMsg").textContent = data.error || "Could not save";
+    return;
+  }
+  config = data.config;
+  renderGrid();
+  renderOwnerBoard();
+  $("ownerStatusMsg").textContent = "Saved · " + id + " → " + status.replace("_", " ").toUpperCase();
+}
+
+async function loadGames() {
+  const res = await fetch("/api/games", { cache: "no-store" });
+  config = await res.json();
+  renderGrid();
+}
+
+function wireEvents() {
+  document.querySelectorAll("[data-filter]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      currentFilter = btn.dataset.filter;
+      document.querySelectorAll("[data-filter]").forEach((b) => b.classList.toggle("active", b === btn));
+      renderGrid();
+    });
+  });
+
+  $("modalCloseBtn").addEventListener("click", closeGameModal);
+  $("gameModal").addEventListener("click", (e) => { if (e.target === $("gameModal")) closeGameModal(); });
+
+  const qtb = $("qrToggleBtn");
+  if (qtb) qtb.addEventListener("click", () => {
+    const open = $("qrCard").classList.toggle("open");
+    qtb.setAttribute("aria-expanded", String(open));
+  });
+  $("ownerBtn").addEventListener("click", openOwnerModal);
+  $("ownerCloseBtn").addEventListener("click", closeOwnerModal);
+  $("ownerModal").addEventListener("click", (e) => { if (e.target === $("ownerModal")) closeOwnerModal(); });
+
+  $("pinForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const pin = $("pinInput").value.trim();
+    const res = await fetch("/api/owner/auth", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pin }),
+    });
+    const authData = await res.json();
+    if (!res.ok || !authData.ok) {
+      $("pinError").textContent = "Wrong PIN — try again.";
+      $("pinError").hidden = false;
+      $("pinInput").select();
+      return;
+    }
+    ownerPinSession = pin;
+    $("pinError").hidden = true;
+    $("ownerPinGate").hidden = true;
+    $("ownerBoard").hidden = false;
+    renderOwnerBoard();
+  });
+
+  $("ownerResetBtn").addEventListener("click", async () => {
+    const res = await fetch("/api/owner/reset", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pin: ownerPinSession }),
+    });
+    const data = await res.json();
+    if (res.ok) {
+      config = data.config;
+      renderGrid();
+      renderOwnerBoard();
+      $("ownerStatusMsg").textContent = "Reset to games.json defaults";
+    }
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      if (!$("gameModal").hidden) closeGameModal();
+      if (!$("ownerModal").hidden) closeOwnerModal();
+    }
+  });
+}
+
+setupModeAndQr();
+wireEvents();
+loadGames();
+window.__hub = { getConfig: () => config, openGameModal, openOwnerModal };

@@ -1,0 +1,268 @@
+{
+  "hubTitle": "ARCADES ON ACID",
+  "hubSubtitle": "Pick a cabinet · Phone & Living-Room TV · 100% Free Play",
+  "games": [
+    {
+      "id": "perp-boy",
+      "title": "Perp Boy",
+      "tagline": "Deliver the news. Dodge the chaos.",
+      "status": "playable",
+      "category": "Street Arcade",
+      "players": "1P · Phone / TV",
+      "accent": "#ff6b1a",
+      "accent2": "#ffd166",
+      "artType": "hero",
+      "heroImage": "/art/perp_boy_hero.png",
+      "avatars": [
+        "/art/perp_boy.png",
+        "/art/gav.png",
+        "/art/karen.png"
+      ],
+      "badgeText": "TV MODE READY",
+      "links": {
+        "play": "https://perp-boy-backup.onrender.com/play",
+        "tv": "https://perp-boy-backup.onrender.com/tv"
+      },
+      "teaser": {
+        "headline": "Ride the street. Deliver the news. Outrun the lunatics.",
+        "bullets": [
+          "Classic arcade news-delivery chaos with our satirical street cast",
+          "Play solo on your phone or beam the street onto the living-room TV",
+          "Original music, voices & zero paywalls"
+        ]
+      }
+    },
+    {
+      "id": "perpoker-face",
+      "title": "Perpoker Face",
+      "tagline": "No-Limit Texas Hold'em · Free Acid Chips",
+      "status": "playable",
+      "category": "Card Room",
+      "players": "1–6P · TV + Phone Hand",
+      "accent": "#16c172",
+      "accent2": "#f5c542",
+      "artType": "crew",
+      "themeBg": "poker",
+      "avatars": [
+        "/art/oldbo.png",
+        "/art/macron.png",
+        "/art/kim.png",
+        "/art/prichard.png"
+      ],
+      "badgeText": "TV + PHONE HAND",
+      "links": {
+        "play": "https://perpoker-face-preview.onrender.com/play",
+        "tv": "https://perpoker-face-preview.onrender.com/tv",
+        "hand": "https://perpoker-face-preview.onrender.com/hand"
+      },
+      "teaser": {
+        "headline": "Patriots & High Rollers Hold'em — zero real money, maximum bluff.",
+        "bullets": [
+          "Cup your phone in the bottom-left corner and thumb-peek your hole cards",
+          "Scan the TV QR code or text a mate your 1-tap table link",
+          "5,000 free Acid Chips stack + High Rollers caricature bots"
+        ]
+      }
+    },
+    {
+      "id": "seaside-bingo",
+      "title": "Seaside 90-Ball Bingo",
+      "tagline": "TV Drum + QR Phone Tickets for Grandma & Grandad",
+      "status": "playable",
+      "category": "Family Hall",
+      "players": "1–30P · TV + Phones",
+      "accent": "#00c2ff",
+      "accent2": "#ff4d94",
+      "artType": "crew",
+      "themeBg": "bingo",
+      "avatars": [
+        "/art/itch.png",
+        "/art/tinfoil.png",
+        "/art/karen.png",
+        "/art/gav.png"
+      ],
+      "badgeText": "QR PHONE TICKETS",
+      "links": {
+        "play": "https://seaside-90-ball-bingo.onrender.com/play",
+        "tv": "https://seaside-90-ball-bingo.onrender.com/tv",
+        "ticket": "https://seaside-90-ball-bingo.onrender.com/ticket"
+      },
+      "teaser": {
+        "headline": "Proper British 90-ball hall with giant numbers & tap-to-dab tickets.",
+        "bullets": [
+          "Spinning TV ball drum, full 1–90 lit board & our cast calling the balls",
+          "Giant high-contrast phone tickets with Tap-to-Dab, Undo Dab & Auto-Dab",
+          "Point a phone camera at the TV QR code — no logins, no app installs"
+        ]
+      }
+    },
+    {
+      "id": "acid-pontoon",
+      "title": "Acid Pontoon",
+      "tagline": "Twist, Stick or Bust · UK 21 · Free Acid Chips",
+      "status": "playable",
+      "category": "UK Card Room",
+      "players": "1–6P · TV + Phone Hand",
+      "accent": "#e53935",
+      "accent2": "#ffd166",
+      "artType": "crew",
+      "themeBg": "poker",
+      "avatars": [
+        "/art/oldbo.png",
+        "/art/karen.png",
+        "/art/macron.png",
+        "/art/tinfoil.png"
+      ],
+      "badgeText": "UK 21 · TV + HAND",
+      "links": {
+        "play": "https://acid-pontoon.onrender.com/play",
+        "tv": "https://acid-pontoon.onrender.com/tv",
+        "hand": "https://acid-pontoon.onrender.com/hand"
+      },
+      "teaser": {
+        "headline": "Proper British Pontoon — blind 1st card, Buy, Twist, Stick & Five Card Tricks!",
+        "bullets": [
+          "Traditional UK 21: Pontoon & Five Card Trick pay 2:1, Banker wins ties",
+          "Phone corner-peek private cards, live Soft totals, emoji pop-ups & profile pics",
+          "5,000 free Acid Chips stack · House-rule toggles · Zero real money"
+        ]
+      }
+    },
+    {
+      "id": "acid-roulette",
+      "title": "Acid Roulette",
+      "tagline": "European Single-Zero · Acid Surge 250× · Free Acid Chips",
+      "status": "playable",
+      "category": "European Wheel",
+      "players": "1–12P · TV + Phone Pad",
+      "accent": "#ccff00",
+      "accent2": "#e53935",
+      "artType": "crew",
+      "themeBg": "poker",
+      "avatars": [
+        "/art/oldbo.png",
+        "/art/kim.png",
+        "/art/macron.png",
+        "/art/prichard.png"
+      ],
+      "badgeText": "SINGLE-ZERO · 250×",
+      "links": {
+        "play": "https://acid-roulette.onrender.com/play",
+        "tv": "https://acid-roulette.onrender.com/tv",
+        "hand": "https://acid-roulette.onrender.com/hand"
+      },
+      "teaser": {
+        "headline": "The good one — proper European Single-Zero wheel with electric Acid Surge multipliers!",
+        "bullets": [
+          "Authentic 37-pocket European wheel, full inside/outside mat & Racetrack neighbours",
+          "Optional Acid Surge lights up 1–3 lucky numbers up to 250× every spin",
+          "Scan the TV QR code for instant phone betting · 100% free play-money Acid Chips"
+        ]
+      }
+    },
+    {
+      "id": "acid-go-karting",
+      "title": "Acid Go-Karting",
+      "tagline": "4-Player TV + Phone Tilt-Steering",
+      "status": "hidden",
+      "category": "Split-Screen Racer",
+      "players": "1–4P · TV + Phone Wheel",
+      "accent": "#ff2e63",
+      "accent2": "#ffb703",
+      "artType": "emblem",
+      "emblem": "kart",
+      "avatars": [
+        "/art/perp_boy.png",
+        "/art/itch.png"
+      ],
+      "badgeText": "IN THE GARAGE",
+      "links": {},
+      "teaser": {
+        "headline": "Turn every phone in the lounge into a tilt-steering wheel.",
+        "bullets": [
+          "Scan the TV QR code and steer by tilting your phone left & right",
+          "4-player chaotic tracks with original satirical power-ups & boost pads",
+          "100% browser-based — zero controllers or installs needed"
+        ]
+      }
+    },
+    {
+      "id": "pub-fruit-bandit",
+      "title": "90s Pub Fruit Bandit",
+      "tagline": "3-Reel Hold, Nudge, Hi-Lo & Feature Trail · Free Fun Credits",
+      "status": "hidden",
+      "category": "Arcade Cabinet",
+      "players": "1P · Portrait Cabinet",
+      "accent": "#f7b500",
+      "accent2": "#ff3b30",
+      "artType": "emblem",
+      "emblem": "bandit",
+      "avatars": [
+        "/art/oldbo.png",
+        "/art/prichard.png"
+      ],
+      "badgeText": "ON THE BENCH",
+      "links": {},
+      "teaser": {
+        "headline": "Classic 90s British pub fruit machine vibes — strictly free play-money.",
+        "bullets": [
+          "Tactile 3-reel spins, Hold buttons, Nudges, Hi-Lo gamble & lit Feature Trail",
+          "100% original cabinet artwork, cheeky sound effects & zero real money",
+          "Built for thumb-tap arcade sessions on phone or tablet"
+        ]
+      }
+    },
+    {
+      "id": "space-shooter-racer",
+      "title": "Space Shooter & Racer",
+      "tagline": "Retro Arcade Blast",
+      "status": "hidden",
+      "category": "Retro Twin-Pack",
+      "players": "1–2P · Phone / TV",
+      "accent": "#9b5de5",
+      "accent2": "#00f5d4",
+      "artType": "emblem",
+      "emblem": "space",
+      "avatars": [
+        "/art/tinfoil.png",
+        "/art/kim.png"
+      ],
+      "badgeText": "FUELING UP",
+      "links": {},
+      "teaser": {
+        "headline": "Neon synthwave star-blaster & turbo tunnel racer in one cabinet.",
+        "bullets": [
+          "Wave-based alien blasting with boss showdowns & combo multipliers",
+          "High-speed arcade racer mode with tight touch & keyboard controls",
+          "Crisp 60fps retro cabinet feel with original chiptune & drum loops"
+        ]
+      }
+    },
+    {
+      "id": "make-your-street",
+      "title": "Make-Your-Street",
+      "tagline": "Turn Your Road Into a Playable Level",
+      "status": "hidden",
+      "category": "Level Forge",
+      "players": "Creator · Phone / Tablet",
+      "accent": "#38b000",
+      "accent2": "#ccff33",
+      "artType": "emblem",
+      "emblem": "street",
+      "avatars": [
+        "/art/gav.png",
+        "/art/itch.png"
+      ],
+      "badgeText": "IN THE WORKSHOP",
+      "links": {},
+      "teaser": {
+        "headline": "Snap your own road and drop our characters straight onto the pavement.",
+        "bullets": [
+          "Turn real street photos into custom playable arcade levels",
+          "Place houses, vans, dogs & cheeky street cast with big touch sliders",
+          "Share your custom street code with mates for instant playtests"
+        ]
+      }
+    }
+  ]
+}

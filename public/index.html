@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Arcades on Acid — Game Hub</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="/styles.css" />
+  <meta property="og:title" content="Arcades on Acid — Free Play Arcade & Pub Games" />
+  <meta property="og:description" content="Perp Boy, Perpoker Face, Seaside 90-Ball Bingo, Acid Pontoon, and Acid Roulette — free play on phone or TV." />
+  <meta property="og:image" content="/og-arcades-on-acid.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="/og-arcades-on-acid.jpg" />
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-1" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-2" aria-hidden="true"></div>
+
+  <div id="app" class="hub-shell">
+    <!-- TOP MARQUEE HEADER -->
+    <header class="hub-header">
+      <div class="brand-block">
+        <div class="marquee-pill">
+          <span class="pill-dot"></span>
+          <span class="free-play-badge">FREE PLAY · NO REAL MONEY</span>
+          <span class="mode-chip" id="modeChip">ARCADE HUB</span>
+        </div>
+        <h1 class="hub-title" id="hubTitle">ARCADES ON ACID</h1>
+        <p class="hub-subtitle" id="hubSubtitle">Pick a cabinet · Phone &amp; Living-Room TV · 100% Free Play</p>
+        <div class="header-actions">
+          <a id="viewToggleBtn" class="pill-btn" href="/tv">📺 TV Mode</a>
+          <button id="filterAllBtn" class="pill-btn active" type="button" data-filter="all">All Cabinets <span id="countAll">7</span></button>
+          <button id="filterPlayableBtn" class="pill-btn" type="button" data-filter="playable">Playable Now <span id="countPlayable">3</span></button>
+          <button id="qrToggleBtn" class="pill-btn qr-toggle-btn" type="button" aria-expanded="false">📱 QR</button>
+          <button id="ownerBtn" class="pill-btn owner-btn" type="button" title="Owner Tile Switchboard" aria-label="Owner Tile Switchboard">⚙️ Owner</button>
+        </div>
+      </div>
+
+      <!-- BIG HIGH-CONTRAST QR CARD (Always visible on Desktop/TV, compact toggleable on phone) -->
+      <aside class="qr-card" id="qrCard" aria-label="Scan to open on phone">
+        <div class="qr-frame">
+          <img id="qrImg" class="qr-img" src="/api/qr.svg" alt="Scan QR code to open Arcades on Acid Hub on your phone" />
+        </div>
+        <div class="qr-copy">
+          <div class="qr-kicker">SCAN ON PHONE</div>
+          <div class="qr-headline">Point Camera · Jump Right In</div>
+          <div class="qr-url" id="qrUrlText"></div>
+          <div class="qr-sub">No logins · No app installs</div>
+        </div>
+      </aside>
+    </header>
+
+    <!-- GAME TILE GRID -->
+    <main class="hub-main">
+      <section class="tile-grid" id="tileGrid" aria-label="Game Cabinets"></section>
+      <div class="empty-state" id="emptyState" hidden>
+        <div class="empty-icon">🕹️</div>
+        <p>No cabinets visible right now. Open <strong>⚙️ Owner</strong> to switch games back on.</p>
+      </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="hub-footer">
+      <span>ARCADES ON ACID · 100% ORIGINAL SATIRICAL ARCADE · FREE PLAY ONLY · NO REAL MONEY</span>
+    </footer>
+  </div>
+
+  <!-- GAME LAUNCH / COMING SOON MODAL -->
+  <div class="modal-backdrop" id="gameModal" hidden role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card" id="modalCard">
+      <button class="modal-close" id="modalCloseBtn" type="button" aria-label="Close">✕</button>
+      <div class="modal-banner" id="modalBanner"></div>
+      <div class="modal-body">
+        <div class="modal-badges" id="modalBadges"></div>
+        <h2 class="modal-title" id="modalTitle"></h2>
+        <p class="modal-tagline" id="modalTagline"></p>
+        <p class="modal-headline" id="modalHeadline"></p>
+        <ul class="modal-bullets" id="modalBullets"></ul>
+        <div class="modal-actions" id="modalActions"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OWNER PIN SWITCHBOARD MODAL -->
+  <div class="modal-backdrop" id="ownerModal" hidden role="dialog" aria-modal="true" aria-labelledby="ownerModalTitle">
+    <div class="modal-card owner-modal-card">
+      <button class="modal-close" id="ownerCloseBtn" type="button" aria-label="Close">✕</button>
+      <div class="owner-head">
+        <div class="owner-kicker">⚙️ OWNER TILE SWITCHBOARD</div>
+        <h2 id="ownerModalTitle">Cabinet Control Panel</h2>
+      </div>
+
+      <!-- PIN GATE -->
+      <div class="owner-pin-gate" id="ownerPinGate">
+        <p class="pin-hint">Enter Owner PIN to flip any cabinet between <strong>PLAYABLE</strong>, <strong>COMING SOON</strong>, or <strong>HIDDEN</strong>.</p>
+        <form id="pinForm" class="pin-form">
+          <input id="pinInput" class="pin-input" type="password" inputmode="numeric" maxlength="12" placeholder="Owner PIN" autocomplete="off" required />
+          <button class="launch-btn primary" type="submit" id="pinSubmitBtn">Unlock</button>
+        </form>
+        <div class="pin-error" id="pinError" hidden></div>
+      </div>
+
+      <!-- SWITCHBOARD LIST -->
+      <div class="owner-board" id="ownerBoard" hidden>
+        <div class="owner-board-bar">
+          <span class="owner-status-msg" id="ownerStatusMsg">Unlocked · Changes save straight to hub</span>
+          <button class="pill-btn small" id="ownerResetBtn" type="button">↺ Reset Defaults</button>
+        </div>
+        <div class="owner-list" id="ownerList"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

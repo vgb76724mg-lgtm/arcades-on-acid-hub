@@ -1,0 +1,19 @@
+{
+  "name": "arcades-on-acid-hub",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Arcades on Acid — Game Tile Hub Tester v1 (local)",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node verify/e2e.mjs"
+  },
+  "dependencies": {
+    "express": "^5.1.0"
+  },
+  "devDependencies": {
+    "jsqr": "^1.4.0",
+    "playwright-core": "^1.66.0",
+    "pngjs": "^7.0.0"
+  }
+}
