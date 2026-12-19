@@ -188,9 +188,9 @@
     },
     {
       "id": "pub-fruit-bandit",
-      "title": "90s Pub Fruit Bandit",
-      "tagline": "3-Reel Hold, Nudge, Hi-Lo & Feature Trail · Free Fun Credits",
-      "status": "hidden",
+      "title": "Perps & Bobbies",
+      "tagline": "90s Pub Fruit Bandit · Hold, Nudge, Hi-Lo & Feature Trail · Free Fun Credits",
+      "status": "coming_soon",
       "category": "Arcade Cabinet",
       "players": "1P · Portrait Cabinet",
       "accent": "#f7b500",
@@ -201,7 +201,7 @@
         "/art/oldbo.png",
         "/art/prichard.png"
       ],
-      "badgeText": "ON THE BENCH",
+      "badgeText": "COMING SOON",
       "links": {},
       "teaser": {
         "headline": "Classic 90s British pub fruit machine vibes — strictly free play-money.",
@@ -209,6 +209,32 @@
           "Tactile 3-reel spins, Hold buttons, Nudges, Hi-Lo gamble & lit Feature Trail",
           "100% original cabinet artwork, cheeky sound effects & zero real money",
           "Built for thumb-tap arcade sessions on phone or tablet"
+        ]
+      }
+    },
+    {
+      "id": "acid-quiz-night",
+      "title": "Acid Quiz Night",
+      "tagline": "British Pub Trivia · Live TV Board & Phone Buzzers",
+      "status": "coming_soon",
+      "category": "Pub Quiz",
+      "players": "1–20P · TV + Phones",
+      "accent": "#00d4ff",
+      "accent2": "#ffd166",
+      "artType": "emblem",
+      "emblem": "quiz",
+      "avatars": [
+        "/art/gav.png",
+        "/art/karen.png"
+      ],
+      "badgeText": "COMING SOON",
+      "links": {},
+      "teaser": {
+        "headline": "Proper British pub quiz night — fast phone buzzers, cheeky host & fresh weekly packs.",
+        "bullets": [
+          "TV scoreboard + instant QR phone buzzers for mates, family & pub tables",
+          "Modular weekly UK trivia packs covering telly, music, sport, history & wild rounds",
+          "100% free play — no logins, no app downloads, just scan and buzz in"
         ]
       }
     },

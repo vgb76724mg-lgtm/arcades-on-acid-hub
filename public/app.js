@@ -17,6 +17,7 @@ const EMBLEMS = {
     <circle cx="84" cy="82" r="12" fill="#111" stroke="#ffd166" stroke-width="4"/>
     <path d="M26 28 h10 v10 h-10 z M46 28 h10 v10 h-10 z M66 28 h10 v10 h-10 z M36 38 h10 v8 h-10 z M56 38 h10 v8 h-10 z" fill="#fff" opacity=".85"/>
   </svg>`,
+  quiz: `<svg viewBox="0 0 120 72" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="14" y="8" width="92" height="56" rx="14" fill="#101830" stroke="#00d4ff" stroke-width="3"/><circle cx="42" cy="36" r="18" fill="#ffd166" stroke="#fff3c4" stroke-width="2.5"/><text x="42" y="44" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="900" font-size="24" fill="#101830">?</text><rect x="70" y="22" width="26" height="8" rx="4" fill="#00d4ff"/><rect x="70" y="34" width="20" height="8" rx="4" fill="#ff4d94"/><rect x="70" y="46" width="24" height="6" rx="3" fill="#ffd166"/></svg>`,
   bandit: `<svg viewBox="0 0 120 120" aria-hidden="true">
     <rect x="14" y="18" width="80" height="84" rx="14" fill="#231036" stroke="#f7b500" stroke-width="5"/>
     <rect x="24" y="38" width="60" height="30" rx="6" fill="#fff8dc" stroke="#ff3b30" stroke-width="3"/>
@@ -388,9 +389,12 @@ try {
 } catch { /* */ }
 function saveHubSound() { try { localStorage.setItem(HUB_SOUND_KEY, JSON.stringify(hubSound)); } catch { /* */ } }
 const hubAudio = createAoaAudio({
-  storageKey: "aoa_hub_fairground_v1",
+  storageKey: "aoa_hub_fairground_v2",
   fairDefault: true,
-  fairVolDefault: 0.35,
+  fairVolDefault: 0.45,
+  glassCollector: true,
+  distantSiren: true,
+  distantTill: true,
   isMuted: () => hubSound.muted || hubSound.volume <= 0.001,
   getVolume: () => hubSound.volume,
 });
@@ -407,9 +411,36 @@ hubAudio.attach();
   });
   document.addEventListener("click", (e) => {
     const t = e.target;
-    if (t && t.closest && (t.closest(".tile") || t.closest("#modalActions .launch-btn"))) { hubAudio.unlock(); hubAudio.playTokenDrop(); }
+    if (!t || !t.closest) return;
+    const launch = t.closest("#modalActions .launch-btn");
+    if (t.closest(".tile") || launch) { hubAudio.unlock(); hubAudio.playTokenDrop(); }
+    if (launch) { hubAudio.playCashDrawer(); hubAudio.playCoinTrough(6); } // vintage pub till "ka-ching!" + brass coin trough on launching a cabinet
+    if (t.closest(".tile")) hubLaps.maybePlayClassic();
   }, true);
 })();
+// Original arcade-barker laps (fortune teller): lap_01 gently once on the first cabinet tap (3-minute cooldown), lap_02 ready in the slot.
+const hubLaps = {
+  audioLaps: {
+    lap01: "/audio/fortune_teller_lap_01_classic.mp3",
+    lap02: "/audio/fortune_teller_lap_02_winner_bell.mp3",
+  },
+  volume: 0.45,
+  cooldownMs: 3 * 60 * 1000,
+  lastAt: 0,
+  maybePlayClassic() {
+    const now = Date.now();
+    if (now - this.lastAt < this.cooldownMs) return false;
+    if (hubSound.muted || hubSound.volume <= 0.001) return false;
+    this.lastAt = now;
+    try {
+      const a = new Audio(this.audioLaps.lap01);
+      a.volume = Math.max(0, Math.min(1, this.volume * hubSound.volume));
+      a.play().catch(() => {});
+      return true;
+    } catch { return false; }
+  },
+};
+hubAudio.audioLaps = hubLaps;
 window.__hubAudio = hubAudio;
 
 
