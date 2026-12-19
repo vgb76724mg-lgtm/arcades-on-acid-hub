@@ -1,4 +1,4 @@
-import { createAoaAudio, mountFairgroundButton } from "/aoaFairground.js";
+import { createAoaAudio, mountVolumePill } from "/aoaFairground.js";
 const $ = (id) => document.getElementById(id);
 
 const isTvMode = window.location.pathname.startsWith("/tv");
@@ -378,22 +378,33 @@ loadGames();
 window.__hub = { getConfig: () => config, openGameModal, openOwnerModal };
 
 
-// ---- Hub sound: mute toggle + subtle fairground ambience toggle, brass token drop on tapping a game card ----
+// ---- Hub sound: compact top-right 🔊 volume pill + subtle fairground bed, brass token drop on tapping a game card ----
 const HUB_SOUND_KEY = "aoa_hub_sound_v1";
-let hubMuted = false;
-try { hubMuted = !!(JSON.parse(localStorage.getItem(HUB_SOUND_KEY) || "{}").muted); } catch { /* */ }
-const hubAudio = createAoaAudio({ storageKey: "aoa_hub_fairground_v1", fairDefault: false, isMuted: () => hubMuted, getVolume: () => 1 });
+let hubSound = { muted: false, volume: 0.75 };
+try {
+  const s = JSON.parse(localStorage.getItem(HUB_SOUND_KEY) || "{}");
+  if (typeof s.muted === "boolean") hubSound.muted = s.muted;
+  if (typeof s.volume === "number" && isFinite(s.volume)) hubSound.volume = Math.max(0, Math.min(1, s.volume));
+} catch { /* */ }
+function saveHubSound() { try { localStorage.setItem(HUB_SOUND_KEY, JSON.stringify(hubSound)); } catch { /* */ } }
+const hubAudio = createAoaAudio({
+  storageKey: "aoa_hub_fairground_v1",
+  fairDefault: true,
+  fairVolDefault: 0.35,
+  isMuted: () => hubSound.muted || hubSound.volume <= 0.001,
+  getVolume: () => hubSound.volume,
+});
 hubAudio.attach();
 (function setupHubSound() {
   const bar = $("hubSoundBar");
   if (!bar) return;
-  const mute = document.createElement("button");
-  mute.type = "button"; mute.className = "pill-btn hub-mute-btn"; mute.dataset.testid = "btn-hub-mute";
-  const paint = () => { mute.textContent = hubMuted ? "🔇" : "🔊"; mute.title = hubMuted ? "Hub sounds: muted" : "Hub sounds: on"; mute.setAttribute("aria-pressed", String(!hubMuted)); mute.setAttribute("aria-label", mute.title); };
-  mute.addEventListener("click", () => { hubMuted = !hubMuted; try { localStorage.setItem(HUB_SOUND_KEY, JSON.stringify({ muted: hubMuted })); } catch { /* */ } paint(); if (!hubMuted) { hubAudio.unlock(); hubAudio.playCoinClink(2); } });
-  paint();
-  bar.appendChild(mute);
-  mountFairgroundButton(hubAudio, bar);
+  mountVolumePill(bar, {
+    getVolume: () => hubSound.volume,
+    setVolume: (v) => { hubSound.volume = Math.max(0, Math.min(1, v)); saveHubSound(); hubAudio.setFairground({}); },
+    isMuted: () => hubSound.muted,
+    setMuted: (m) => { hubSound.muted = !!m; saveHubSound(); hubAudio.setFairground({}); if (!hubSound.muted) { hubAudio.unlock(); hubAudio.playCoinClink(2); } },
+    aoa: hubAudio,
+  });
   document.addEventListener("click", (e) => {
     const t = e.target;
     if (t && t.closest && (t.closest(".tile") || t.closest("#modalActions .launch-btn"))) { hubAudio.unlock(); hubAudio.playTokenDrop(); }
