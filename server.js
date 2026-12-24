@@ -5,6 +5,7 @@ import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { qrSvgPath } from "./shared/qr.js";
 import { speedStatic, keepMediaCache } from "./speedStatic.js";
+import { mountPassRoutes } from "./passRoutes.js"; // All-Games Pass & Party Packs (local, JS47)
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, "public");
@@ -88,6 +89,8 @@ export function createHubServer(options = {}) {
   const app = express();
 
   app.disable("x-powered-by");
+  // Pass routes first so the Stripe webhook can read its raw body (AOA_PASSES_ENABLED=0 switches them off).
+  mountPassRoutes(app);
   app.use(express.json({ limit: "64kb" }));
 
   // Static files

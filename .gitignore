@@ -2,3 +2,4 @@ node_modules/
 hub-overrides.json
 *.log
 verify/
+data/passes_store.json
