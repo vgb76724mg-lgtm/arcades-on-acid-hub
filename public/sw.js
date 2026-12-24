@@ -1,7 +1,7 @@
 // Arcades on Acid hub service worker (JS47).
 // HTML, API and navigations: network-first, so updates always show (cached copy only if offline).
 // Static icons / audio / art: cache-first.
-const VERSION = "aoa-hub-sw-v1";
+const VERSION = "aoa-hub-sw-v2"; // v2: drop v1 cached PNG art so the lighter WebP copies are fetched
 const STATIC_CACHE = VERSION + "-static";
 const PAGE_CACHE = VERSION + "-pages";
 const PRECACHE = ["/icons/icon-192.png", "/icons/icon-512.png", "/apple-touch-icon.png", "/manifest.webmanifest"];

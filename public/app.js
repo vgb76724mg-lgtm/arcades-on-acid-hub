@@ -54,15 +54,15 @@ function esc(s) {
 
 function buildArtHtml(game) {
   if (game.artType === "hero" && game.heroImage) {
-    return `<img class="hero" src="${esc(game.heroImage)}" alt="${esc(game.title)} artwork" />`;
+    return `<img class="hero" decoding="async" src="${esc(game.heroImage)}" alt="${esc(game.title)} artwork" />`;
   }
   if (game.artType === "crew") {
     const bg = game.themeBg === "poker" ? "bg-poker" : game.themeBg === "bingo" ? "bg-bingo" : "";
-    const imgs = (game.avatars || []).slice(0, 4).map((src) => `<img src="${esc(src)}" alt="" />`).join("");
+    const imgs = (game.avatars || []).slice(0, 4).map((src) => `<img src="${esc(src)}" alt="" decoding="async" loading="lazy" />`).join("");
     return `<div class="crew ${bg}">${imgs}</div>`;
   }
   const svg = EMBLEMS[game.emblem] || EMBLEMS.space;
-  const mini = (game.avatars || []).slice(0, 2).map((src) => `<img src="${esc(src)}" alt="" />`).join("");
+  const mini = (game.avatars || []).slice(0, 2).map((src) => `<img src="${esc(src)}" alt="" decoding="async" loading="lazy" />`).join("");
   return `<div class="emblem">${svg}${mini ? `<div class="mini-crew">${mini}</div>` : ""}</div>`;
 }
 
@@ -463,4 +463,50 @@ window.__hubAudio = hubAudio;
   ["gameModal", "ownerModal", "howModal", "tileGrid"].forEach((id) => { const el = document.getElementById(id); if (el) obs.observe(el, { attributes: true, childList: true, subtree: id === "tileGrid" }); });
   document.addEventListener("visibilitychange", sync);
   idleTimer = setTimeout(sync, 900);
+})();
+
+
+/* Entry speed-up (24 Dec 2026, JS47): wake the game servers while the player browses the hub.
+   Free Render services sleep when idle and can take 10-60s to wake, which is the long wait when entering a game.
+   A tiny cross-origin ping (no-cors, nothing read, nothing stored) starts that wake-up early. Throttled to once per 4 minutes. */
+(function warmGameServers() {
+  const KEY = "aoa_hub_warm_at";
+  const originsOf = () => {
+    const set = new Set();
+    for (const g of (config.games || [])) {
+      if (g.status !== "playable" || !g.links) continue;
+      for (const u of Object.values(g.links)) {
+        try { const o = new URL(u, location.href).origin; if (o !== location.origin && /^https?:/.test(o)) set.add(o); } catch { /* */ }
+      }
+    }
+    return [...set];
+  };
+  const ping = (o) => {
+    try {
+      if (!document.querySelector('link[rel="preconnect"][href="' + o + '"]')) {
+        const l = document.createElement("link"); l.rel = "preconnect"; l.href = o; l.crossOrigin = "anonymous"; document.head.appendChild(l);
+      }
+      fetch(o + "/", { mode: "no-cors", cache: "no-store", credentials: "omit" }).catch(() => {});
+    } catch { /* */ }
+  };
+  window.__aoaWarmGames = (only) => {
+    originsOf().filter((o) => !only || o === only).forEach(ping);
+  };
+  const warmAll = () => {
+    let last = 0; try { last = Number(sessionStorage.getItem(KEY) || 0); } catch { /* */ }
+    if (Date.now() - last < 4 * 60 * 1000) return;
+    try { sessionStorage.setItem(KEY, String(Date.now())); } catch { /* */ }
+    window.__aoaWarmGames();
+  };
+  const start = () => setTimeout(warmAll, 800);
+  if (document.readyState === "complete") start(); else window.addEventListener("load", start, { once: true });
+  // Opening a cabinet: ping that game straight away so it is awake by the time Play is tapped.
+  document.addEventListener("click", (e) => {
+    const tile = e.target && e.target.closest && e.target.closest(".tile");
+    if (!tile) return;
+    const g = (config.games || []).find((x) => x.id === tile.dataset.id);
+    const u = g && g.links && (g.links.play || g.links.tv);
+    if (!u) return;
+    try { window.__aoaWarmGames(new URL(u, location.href).origin); } catch { /* */ }
+  }, true);
 })();

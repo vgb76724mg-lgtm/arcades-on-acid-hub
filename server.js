@@ -4,6 +4,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { qrSvgPath } from "./shared/qr.js";
+import { speedStatic, keepMediaCache } from "./speedStatic.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, "public");
@@ -101,7 +102,8 @@ export function createHubServer(options = {}) {
     res.setHeader("Service-Worker-Allowed", "/");
     res.sendFile(path.join(PUBLIC_DIR, "sw.js"));
   });
-  app.use(express.static(PUBLIC_DIR, { extensions: ["html"] }));
+  app.use(speedStatic([PUBLIC_DIR])); // lighter WebP art + 1-day image/audio cache (JS47)
+  app.use(express.static(PUBLIC_DIR, { extensions: ["html"], setHeaders: keepMediaCache }));
 
   // Spaced-out emoji feedback votes (in-memory, capped 200) + best-effort JSONL log on disk.
   const feedbackVotes = [];
