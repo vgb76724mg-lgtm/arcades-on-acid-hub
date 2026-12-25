@@ -325,3 +325,14 @@ body.banditFit #banditStage .loopGrid .gbPeek .gbBulb { left: 9% !important; rig
 @media (min-width: 760px) and (orientation: landscape), (min-width: 900px) {
   .jackpotStage.edgeWheel .stageHead { margin-bottom: 14px !important; }
 }
+
+/* ===== OLL-434: reel polish — vertical motion blur while spinning, crisp symbols at rest (JS47) ===== */
+body.banditFit .reel.spinning .strip { filter: url(#ogVBlur) saturate(1.06) !important; will-change: transform; }
+body.banditFit .reel:not(.spinning) .strip { filter: none; }
+body.banditFit .reel .strip { backface-visibility: hidden; }
+body.banditFit .reel.bfSettle { animation: ogDrumKnock .3s cubic-bezier(.2,.9,.3,1); }
+@keyframes ogDrumKnock { 0% { transform: translateY(0); } 35% { transform: translateY(1.5px); } 100% { transform: translateY(0); } }
+
+/* ===== OLL-434: keep reel lettering readable — the red win line runs BEHIND the opaque reel drums (side arrows stay), so BONUS / BAR / ½ are never struck through (JS47) ===== */
+body.banditFit #banditStage .payline { z-index: 0 !important; }
+body.banditFit #banditStage .reel { position: relative; z-index: 1; }

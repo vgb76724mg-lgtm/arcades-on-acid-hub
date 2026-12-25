@@ -1,4 +1,4 @@
-/* ===== OLL-431: On't Graft real UK pub-bandit mechanics — Nudge Bank, Hold After Win, Cash Repeater, Cash & Feature Ladders (25 Dec 2026, JS47) =====
+/* ===== OLL-431: On't Graft real UK pub-bandit mechanics — Nudge Bank, Hold After Win, Cash Repeater, dark-until-lit Feature lamp tiles (25 Dec 2026, JS47) =====
    Modular bolt-on. Each mechanic has its own ON/OFF + dials behind the owner PIN (stored in its own key, never touching core owner dials).
    Hooks called from banditFix.js: afterBase, act, lever, paint, boardCollected, winCollected, nudgeMsgGuard. */
 (function (root) {
@@ -9,7 +9,7 @@
   var DEFAULTS = {
     nudgeBankOn: true, nudgeBankChance: 20,      // % of non-winning Level 1 spins that award a Nudge Bank
     holdAfterWinOn: true, holdAfterWinChance: 22, // % of modest Level 1 line wins that offer HOLD AFTER WIN
-    repeaterOn: true, repeaterChance: 40, repeaterMinWin: 20, repeaterL2Min: 200, repeaterMax: 2,
+    repeaterOn: true, repeaterChance: 40, repeaterMinWin: 30, repeaterL2Min: 200, repeaterMax: 2,
     laddersOn: true
   };
   function clampInt(v, lo, hi, d) { v = Math.floor(Number(v)); if (!isFinite(v)) v = d; return Math.max(lo, Math.min(hi, v)); }
@@ -21,7 +21,7 @@
     d.nudgeBankChance = clampInt(d.nudgeBankChance, 0, 100, 20);
     d.holdAfterWinChance = clampInt(d.holdAfterWinChance, 0, 100, 22);
     d.repeaterChance = clampInt(d.repeaterChance, 0, 100, 40);
-    d.repeaterMinWin = clampInt(d.repeaterMinWin, 0, 100000, 20);
+    d.repeaterMinWin = clampInt(d.repeaterMinWin, 0, 100000, 30);
     d.repeaterL2Min = clampInt(d.repeaterL2Min, 0, 100000, 200);
     d.repeaterMax = clampInt(d.repeaterMax, 1, 2, 2);
     return d;

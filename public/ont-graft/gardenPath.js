@@ -74,7 +74,7 @@
     var mO = 4;                          // outer margin
     // OLL-430: feature lamps move to a slim horizontal bar across the very top of the glass,
     // so the loop can use the full width. Bar sits above the WHEEL GATE arch crown.
-    // OLL-430: the JACKPOT / 8,000 / LOTTERY / +3 SPINS lamp bar is removed entirely (Gavin: "Remove this bar thing").
+    // OLL-430: the JACKPOT / 8,000 / LOTTERY / +3 SPINS lamp bar is removed entirely (owner request: remove this bar).
     var mTop = Math.max(16, Math.min(22, H * 0.05));   // room above the top kerb for the WHEEL GATE arch crown only
     var kw = Math.max(4.5, Math.min(7, W * 0.02)); // kerb thickness
     // path thickness: side tiles are only as wide as the path, so give long labels (MAINTENANCE!) room
@@ -184,6 +184,9 @@
       '<radialGradient id="gpSlabHot" cx=".5" cy=".45" r=".75"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#fff4c4"/><stop offset="1" stop-color="#ffc64a"/></radialGradient>' +
       '<linearGradient id="gpKerb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a0"/><stop offset=".5" stop-color="#e0b24e"/><stop offset="1" stop-color="#9a6a1c"/></linearGradient>' +
       '<linearGradient id="gpGateGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff8d0"/><stop offset=".5" stop-color="#ffd24a"/><stop offset="1" stop-color="#a86a08"/></linearGradient>' +
+      '<filter id="gpVBlur" x="-10%" y="-30%" width="120%" height="160%"><feGaussianBlur stdDeviation="0 2.6"/></filter>' +
+      '<linearGradient id="gpBevel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffbe6" stop-opacity=".75"/><stop offset=".35" stop-color="#fff6d0" stop-opacity=".12"/><stop offset=".8" stop-color="#5a3408" stop-opacity=".05"/><stop offset="1" stop-color="#3a2004" stop-opacity=".45"/></linearGradient>' +
+      '<filter id="gpHalo" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="4.5" result="b"/><feFlood flood-color="#fff3b0" flood-opacity=".95" result="c"/><feComposite in="c" in2="b" operator="in" result="g"/><feMerge><feMergeNode in="g"/><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge></filter>' +
       '<filter id="gpGlow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>' +
       '<pattern id="gpHedge" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r="1.6" fill="#3f8a3a" opacity=".55"/><circle cx="7" cy="6.5" r="1.3" fill="#6ab04a" opacity=".4"/></pattern>';
 
@@ -202,6 +205,10 @@
       var pth = E("path", { d: d, "class": "gpSlab gpSlab-" + TILES[i].k, "data-step": String(i + 1), fill: "url(#gpSlab)" });
       slabs.push(pth);
     }
+    // OLL-434: bevelled backlit glass — a soft top-lit sheen laid over every slab (pointer-events none)
+    slabs.forEach(function (p) {
+      E("path", { d: p.getAttribute("d"), "class": "gpBevel", "data-step": p.dataset.step, fill: "url(#gpBevel)" });
+    });
     // mortar / divider lines between neighbouring slabs
     for (i = 0; i < N; i++) {
       var fr = frame(Lt(i * slabLen));
@@ -343,12 +350,46 @@
     });
   }
 
+  // OLL-434: WHEEL GATE anticipation — warm gold pulse + soft hum/chime while the marker is 1–6 squares before the gate.
+  var gateNearLast = false, gateChimeAt = 0, gctx = null;
+  function gtone(fq, dur, type, vol, when) {
+    try {
+      var w = window.OntGraftUI && window.OntGraftUI.wallet;
+      if (w && !w.loadSettings().sound) return;
+      if (!gctx) gctx = new (window.AudioContext || window.webkitAudioContext)();
+      if (gctx.state === "suspended") gctx.resume().catch(function () {});
+      var t = gctx.currentTime + (when || 0), o = gctx.createOscillator(), g = gctx.createGain();
+      o.type = type; o.frequency.setValueAtTime(fq, t);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(gctx.destination); o.start(t); o.stop(t + dur + 0.03);
+    } catch (e) {}
+  }
+  function gateAnticipation() {
+    var here = 0;
+    labels.forEach(function (l) { if (l.classList.contains("bfHere") || l.classList.contains("here")) here = +l.dataset.step; });
+    var d = here ? (11 - here + N) % N : 0;
+    var near = d >= 1 && d <= 6;
+    var gate = labels[10], arch = svg.querySelector(".gpGateArch");
+    var slab = (svg._slabs || [])[10];
+    [gate, arch, slab].forEach(function (x) { if (x) x.classList.toggle("gpGateNear", near); });
+    grid.classList.toggle("gpGateAntic", near);
+    if (near) grid.dataset.gateAway = String(d); else delete grid.dataset.gateAway;
+    if (near && (!gateNearLast || Date.now() - gateChimeAt > 2400)) {
+      gateChimeAt = Date.now();
+      gtone(110, 0.7, "sine", 0.06, 0);
+      gtone(1318, 0.35, "sine", 0.07, 0.05); gtone(1760, 0.45, "sine", 0.06, 0.2);
+    }
+    gateNearLast = near;
+  }
   function syncSlabs() {
+    gateAnticipation();
     var slabs = svg._slabs || [];
     slabs.forEach(function (p) {
       var lab = labels[+p.dataset.step - 1];
       p.classList.toggle("gpHere", lab.classList.contains("bfHere") || lab.classList.contains("here"));
       p.classList.toggle("gpTrail", lab.classList.contains("gbTrail"));
+      p.classList.toggle("gpChase", lab.classList.contains("gpChase"));
+      p.classList.toggle("gpChaseLast", lab.classList.contains("gpChaseLast"));
     });
   }
   if (window.MutationObserver) {

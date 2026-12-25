@@ -1,4 +1,4 @@
-/* ===== OLL-431: On't Graft real UK pub-bandit mechanics — Nudge Bank, Hold After Win, Cash Repeater, Cash & Feature Ladders (25 Dec 2026, JS47) =====
+/* ===== OLL-431: On't Graft real UK pub-bandit mechanics — Nudge Bank, Hold After Win, Cash Repeater, dark-until-lit Feature lamp tiles (25 Dec 2026, JS47) =====
    Modular bolt-on. Each mechanic has its own ON/OFF + dials behind the owner PIN (stored in its own key, never touching core owner dials).
    Hooks called from banditFix.js: afterBase, act, lever, paint, boardCollected, winCollected, nudgeMsgGuard. */
 (function (root) {
@@ -72,22 +72,21 @@
   };
   RB.state = S;
 
-  // ---------------- DOM: ladders ----------------
+  // ---------------- DOM: single dark-until-lit feature tiles (OLL-434 polish) ----------------
   var deck = document.querySelector("#banditStage .reelDeck");
-  function mkLadder(side, title, rungs) {
-    var el = document.createElement("div");
-    el.className = "rbLadder rbLadder-" + side; el.id = side === "cash" ? "rbCashLadder" : "rbFeatLadder";
-    el.setAttribute("aria-label", title + " ladder");
-    el.innerHTML = '<div class="rbLadTitle">' + title + '</div><div class="rbRungs">' +
-      rungs.map(function (t, i) { return '<i data-rung="' + (rungs.length - i) + '">' + t + "</i>"; }).join("") + "</div>";
-    return el;
-  }
-  var cashL = mkLadder("cash", "CASH", ["800", "400", "200", "100", "50"]);
-  var featL = mkLadder("feat", "FEAT", ["WHL", "BRD", "HLD", "2N", "1N"]);
-  // OLL-431: side rails squeezed the 390px reels to 42px, so the ladders are a twin-row backlit panel
-  // in the empty Level 1 glass between the Feature Trail and the reels. Reels keep their full size.
-  var ladPanel = document.createElement("div"); ladPanel.id = "rbLadderPanel";
-  ladPanel.appendChild(cashL); ladPanel.appendChild(featL);
+  // The twin CASH / FEAT ladder rows are gone. One sleek row of 4 backlit pub-glass tiles sits in the same slot
+  // above the Level 1 reels (hidden on Level 2). Each tile stays dark until its feature is live / available.
+  var ladPanel = document.createElement("div"); ladPanel.id = "rbLadderPanel"; ladPanel.className = "rbFeatRow";
+  ladPanel.setAttribute("aria-label", "Feature lamps");
+  var FEATS = [["nudge", "NUDGE"], ["hold", "HOLD"], ["repeat", "REPEAT"], ["board", "BOARD"]];
+  var tiles = {};
+  FEATS.forEach(function (f) {
+    var t = document.createElement("div");
+    t.className = "rbFeatTile rbFeat-" + f[0]; t.id = "rbTile" + f[0].charAt(0).toUpperCase() + f[0].slice(1);
+    t.dataset.feat = f[0];
+    t.innerHTML = '<b>' + f[1] + '</b>';
+    ladPanel.appendChild(t); tiles[f[0]] = t;
+  });
   if (deck) deck.parentNode.insertBefore(ladPanel, deck);
   // NUDGES indicator sits in the message bar (only while a Nudge Bank is live)
   var nudgeLamp = document.createElement("span"); nudgeLamp.id = "rbNudgeLamp"; nudgeLamp.hidden = true;
@@ -98,33 +97,29 @@
   var stage = $("banditStage"); if (stage) stage.appendChild(rep);
   rep.addEventListener("click", function (e) { e.stopPropagation(); stopRepeater(); });
 
+  function setTile(key, lit, text) {
+    var t = tiles[key]; if (!t) return;
+    t.classList.toggle("lit", !!lit);
+    var b = t.querySelector("b"); if (b && b.textContent !== text) b.textContent = text;
+  }
   function paintLadders() {
     var on = cfg.laddersOn && !document.body.classList.contains("showGlass") && game.state.phase !== "skill";
     document.body.classList.toggle("rbLadders", !!on);
-    [cashL, featL].forEach(function (l) { l.hidden = !on; });
-    Array.prototype.forEach.call(cashL.querySelectorAll("i"), function (el) { var n = +el.dataset.rung; el.classList.toggle("on", n <= S.cash); el.classList.toggle("top", n === 5 && S.cash >= 5); });
-    Array.prototype.forEach.call(featL.querySelectorAll("i"), function (el) { var n = +el.dataset.rung; el.classList.toggle("on", n <= S.feat); el.classList.toggle("top", n === 5 && S.feat >= 5); });
+    ladPanel.hidden = !on;
+    var st = game.state;
+    var nudgeLit = nudgeActive();
+    var holdLit = !!S.haw || st.phase === "hold";
+    var repLit = !!S.rep;
+    var boardLit = st.phase === "win" && (st.pendingWin || 0) >= (B.exchangeMin || 160);
+    setTile("nudge", nudgeLit, nudgeLit ? "NUDGE ×" + S.nudges : "NUDGE");
+    setTile("hold", holdLit, "HOLD");
+    setTile("repeat", repLit, "REPEAT");
+    setTile("board", boardLit, "BOARD");
+    RB.tiles = { nudge: nudgeLit, hold: holdLit, repeat: repLit, board: boardLit };
   }
-  function climbCash(by) {
-    if (!cfg.laddersOn) return;
-    S.cash = stepLadder(S.cash, by || 1);
-    tone(900 + S.cash * 120, 0.08, "triangle", 0.12);
-    if (S.cash >= 5) { // top rung: modest pub bonus, then ladder resets
-      wallet.addTokens(100, "On't Graft · Cash Ladder top");
-      game.state.message = "CASH LADDER TOP! +100 BONUS";
-      bell(); S.cash = 0; note("CASH LADDER TOP");
-      cashL.classList.add("rbTopFlash"); setTimeout(function () { cashL.classList.remove("rbTopFlash"); }, 1400);
-    }
-  }
-  function climbFeat(by) {
-    if (!cfg.laddersOn) return;
-    S.feat = stepLadder(S.feat, by || 1);
-    if (S.feat >= 5) { // WHEEL rung: award 1 banked spin, reset
-      wallet.addBanked(1, "On't Graft · Feature Ladder top");
-      bell(); note("FEAT LADDER TOP");
-      featL.classList.add("rbTopFlash"); setTimeout(function () { featL.classList.remove("rbTopFlash"); S.feat = 0; paintLadders(); }, 1400);
-    }
-  }
+  // Ladders removed: the climb hooks stay as no-ops so every existing call site keeps working.
+  function climbCash() {}
+  function climbFeat() {}
 
   // ---------------- Nudge Bank ----------------
   function nudgeActive() { return S.nudges > 0; }
@@ -402,7 +397,7 @@
       '<label class="row"><span>Repeater min Level 1 win</span><input type="number" id="rbOwnRepMin" min="0" max="100000" inputmode="numeric"></label>' +
       '<label class="row"><span>Repeater min Level 2 pot</span><input type="number" id="rbOwnRepL2" min="0" max="100000" inputmode="numeric"></label>' +
       '<label class="row"><span>Max repeats (1–2)</span><input type="number" id="rbOwnRepMax" min="1" max="2" inputmode="numeric"></label>' +
-      '<label class="row"><span>Cash &amp; Feature Ladders</span><input type="checkbox" id="rbOwnLadOn"></label>' +
+      '<label class="row"><span>Feature lamp tiles</span><input type="checkbox" id="rbOwnLadOn"></label>' +
       '<p class="fine">Free fun tokens only.</p>';
     anchor.parentNode.insertBefore(box, anchor.nextSibling);
     function fill() {

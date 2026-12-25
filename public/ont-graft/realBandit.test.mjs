@@ -46,8 +46,26 @@ test("repeater respects thresholds per level and NO keeps the win", () => {
   assert.deepEqual(L.repeaterResult(true, 50, 1, 2), { yes: true, add: 50, again: false });
 });
 
-test("ladders climb and stop at rung 5", () => {
-  assert.equal(L.stepLadder(0, 1), 1);
-  assert.equal(L.stepLadder(4, 2), 5);
-  assert.equal(L.stepLadder(5, 1), 5);
+test("selective Cash Repeater: default skips Level 1 wins under 30, ~40% on qualifying wins", () => {
+  const cfg = L.normalise(null);
+  assert.equal(cfg.repeaterMinWin, 30);
+  assert.equal(cfg.repeaterChance, 40);
+  assert.equal(cfg.repeaterL2Min, 200);
+  assert.equal(L.rollRepeater(cfg, () => 0, 20, false), false);
+  assert.equal(L.rollRepeater(cfg, () => 0, 29, false), false);
+  assert.equal(L.rollRepeater(cfg, () => 0.1, 30, false), true);
+  assert.equal(L.rollRepeater(cfg, () => 0.5, 60, false), false); // only some instances
+  assert.equal(L.rollRepeater(cfg, () => 0.1, 199, true), false);
+  assert.equal(L.rollRepeater(cfg, () => 0.1, 200, true), true);
+});
+
+test("twin ladder rows are replaced by four single dark-until-lit feature tiles", async () => {
+  const fs = await import("node:fs");
+  const js = fs.readFileSync(new URL("./realBandit.js", import.meta.url), "utf8");
+  const css = fs.readFileSync(new URL("./realBandit.css", import.meta.url), "utf8");
+  assert.doesNotMatch(js, /mkLadder|rbRungs/);
+  assert.doesNotMatch(css, /rbRungs/);
+  for (const k of ["NUDGE", "HOLD", "REPEAT", "BOARD"]) assert.ok(js.includes('"' + k + '"'));
+  assert.match(js, /NUDGE ×/);
+  assert.match(css, /rbFeat-repeat\.lit/);
 });

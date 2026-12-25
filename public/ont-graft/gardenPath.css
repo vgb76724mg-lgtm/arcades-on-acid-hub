@@ -114,3 +114,73 @@ body.banditFit #banditStage .loopGrid .gbPeek {
   display: none !important;
   visibility: hidden !important;
 }
+
+/* ===== OLL-434: Level 2 tile detail, better tile text, chase lights, WHEEL GATE anticipation, cash pop (JS47) ===== */
+/* bevelled backlit pub-glass slabs */
+body.banditFit #banditStage .loopGrid.gbGarden .gpSlab { opacity: .92; stroke: rgba(70,38,6,.55); stroke-width: 1px; }
+body.banditFit #banditStage .loopGrid.gbGarden .gpBevel { pointer-events: none; stroke: none; }
+body.banditFit #banditStage .loopGrid.gbGarden .gpSlab-cash, body.banditFit #banditStage .loopGrid.gbGarden .gpSlab-cashin { filter: saturate(1.12) brightness(1.04); }
+body.banditFit #banditStage .loopGrid.gbGarden .gpSlab.gpTrail { fill: url(#gpSlabWarm); opacity: .97; }
+/* tile-by-tile chase light */
+body.banditFit #banditStage .loopGrid.gbGarden .gpSlab.gpChase { fill: #fffbe0 !important; opacity: 1 !important; filter: url(#gpGlow) !important; }
+body.banditFit #banditStage .loopGrid.gbGarden .gpSlab.gpChaseLast { fill: #ffffff !important; }
+/* current tile: unmistakable bright white-gold halo */
+body.banditFit #banditStage .loopGrid.gbGarden .gpSlab.gpHere {
+  fill: url(#gpSlabHot) !important; opacity: 1 !important; stroke: #fffdf0 !important; stroke-width: 3px !important; filter: url(#gpHalo) !important;
+}
+/* WHEEL GATE anticipation pulse (1–6 squares away) */
+body.banditFit #banditStage .loopGrid.gbGarden .gpSlab-gate.gpGateNear { animation: gpGateAntic 1s ease-in-out infinite; }
+body.banditFit #banditStage .loopGrid.gbGarden .gpGateArch.gpGateNear { animation: gpGateArchAntic 1s ease-in-out infinite; transform-box: fill-box; }
+@keyframes gpGateAntic { 0%,100% { fill: #e8b84a; filter: none; } 50% { fill: #fff4b8; filter: url(#gpGlow); } }
+@keyframes gpGateArchAntic { 0%,100% { filter: drop-shadow(0 0 1px #ffd24a); } 50% { filter: drop-shadow(0 0 6px #fff1a0) drop-shadow(0 0 12px #ffb52e); } }
+
+/* crisper, higher-contrast tile typography */
+body.banditFit #banditStage .loopGrid.gbGarden .gpLab .aLab {
+  font-weight: 900 !important;
+  color: #1a0b00 !important;
+  letter-spacing: 0 !important;
+  line-height: 1.02 !important;
+  text-shadow: 0 1px 0 rgba(255,252,232,.9), 0 0 2px rgba(255,250,225,.75) !important;
+  -webkit-font-smoothing: antialiased;
+}
+body.banditFit #banditStage .loopGrid.gbGarden .gpLab .aLab b { white-space: nowrap; max-width: 100%; }
+body.banditFit #banditStage .loopGrid.gbGarden .gpLab .gpDelta {
+  color: #2a1200 !important; font-weight: 900;
+  text-shadow: 0 1px 0 rgba(255,252,232,.9) !important;
+  margin-top: 1px;
+}
+body.banditFit #banditStage .loopGrid.gbGarden .gp-rumbled .gpDelta,
+body.banditFit #banditStage .loopGrid.gbGarden .gp-round .gpDelta,
+body.banditFit #banditStage .loopGrid.gbGarden .gp-speeding .gpDelta,
+body.banditFit #banditStage .loopGrid.gbGarden .gp-maint .gpDelta,
+body.banditFit #banditStage .loopGrid.gbGarden .gp-wrong .gpDelta,
+body.banditFit #banditStage .loopGrid.gbGarden .gp-foreman .gpDelta { color: #7a0606 !important; }
+body.banditFit #banditStage .loopGrid.gbGarden .gp-cash .gpDelta,
+body.banditFit #banditStage .loopGrid.gbGarden .gp-cashin .gpDelta,
+body.banditFit #banditStage .loopGrid.gbGarden .gp-pint .gpDelta { color: #0d4a12 !important; }
+/* icon glow / badge framing */
+body.banditFit #banditStage .loopGrid.gbGarden .gpLab .gpIco {
+  filter: drop-shadow(0 1px 0 rgba(255,255,255,.6)) drop-shadow(0 0 2px rgba(255,220,120,.7));
+  line-height: .95;
+}
+body.banditFit #banditStage .loopGrid.gbGarden .gpLab.bfHere .aLab,
+body.banditFit #banditStage .loopGrid.gbGarden .gpLab.here .aLab { color: #140800 !important; }
+
+/* bold floating token pop over the centre panel */
+#loopInner { position: absolute; }
+#loopInner .gpCashPop {
+  position: absolute; left: 50%; top: 46%; z-index: 12; pointer-events: none;
+  transform: translate(-50%, -50%);
+  font: 900 34px/1 "Barlow Condensed", "Arial Narrow", Impact, sans-serif; letter-spacing: .5px; white-space: nowrap;
+  color: #fff6b0; -webkit-text-stroke: 2px #6a2a00;
+  text-shadow: 0 3px 0 #7a2e00, 0 0 14px #ffb52e, 0 0 26px #ff8a10;
+  animation: gpCashPop 1.45s cubic-bezier(.2,.9,.3,1.2) forwards;
+}
+#loopInner .gpCashPop.big { font-size: 42px; color: #fffbe0; }
+@keyframes gpCashPop {
+  0% { opacity: 0; transform: translate(-50%, -20%) scale(.4); }
+  18% { opacity: 1; transform: translate(-50%, -50%) scale(1.25); }
+  32% { transform: translate(-50%, -50%) scale(1); }
+  75% { opacity: 1; transform: translate(-50%, -80%) scale(1.02); }
+  100% { opacity: 0; transform: translate(-50%, -120%) scale(.95); }
+}

@@ -186,36 +186,57 @@
   }
   function fitReels() { for (var r = 0; r < 3; r++) fitReel(r); }
 
+  // OLL-434 polish: silky weighted UK pub-cabinet reel motion — smooth pull-away acceleration, vertical motion blur
+  // while spinning, crisp staggered stops with a mechanical spring overshoot as each drum locks on the payline,
+  // chunky relay-brake thud and a subtle haptic knock on the final drum / big stops.
+  function relayBrake(r, big) {
+    var v = big ? 1.25 : 1;
+    tone(150, 0.025, "square", 0.16 * v, 0, 90);          // relay click
+    tone(big ? 64 : 78, 0.17, "triangle", 0.6 * v, 0.004, 34); // brake thud
+    tone(big ? 48 : 58, 0.2, "sine", 0.42 * v, 0.02, 30);
+    if (r < 2 && !big) tone(900, 0.02, "square", 0.08, 0.01);
+  }
   function animateReel(r, fromIdx, toIdx, dur, antic) {
     return new Promise(function (resolve) {
-      var steps = 18 + r * 8;
+      var steps = 20 + r * 9;
       var seq = [];
-      for (var k = -1; k <= steps + 1; k++) seq.push(C.stopAt(r, fromIdx - k));
-      seq[steps] = C.stopAt(r, toIdx - 1); seq[steps + 1] = C.stopAt(r, toIdx); seq[steps + 2] = C.stopAt(r, toIdx + 1);
+      for (var k = -2; k <= steps + 1; k++) seq.push(C.stopAt(r, fromIdx - k));
+      seq[steps + 1] = C.stopAt(r, toIdx - 1); seq[steps + 2] = C.stopAt(r, toIdx); seq[steps + 3] = C.stopAt(r, toIdx + 1);
       var st = strips[r];
       st.innerHTML = seq.map(cellHtml).join("");
       var ch = st.children[0].getBoundingClientRect().height;
       var rh = reels[r].getBoundingClientRect().height;
       var centre = (rh - ch) / 2; // middle cell (index 1) centred
-      var startY = centre - ch;
+      // strip starts one cell lower so the drum can pull back slightly before it launches
+      var restY = centre - ch;
+      var startY = restY + ch;
       st.style.transition = "none";
       st.style.transform = "translateY(" + startY + "px)";
       reels[r].classList.add("spinning");
       if (antic) reels[r].classList.add("bfAntic");
       void st.offsetHeight;
-      var endY = centre - (steps + 1) * ch;
-      var anim = st.animate([
-        { transform: "translateY(" + startY + "px)", offset: 0, easing: "cubic-bezier(.45,0,.85,.45)" },
-        { transform: "translateY(" + (startY + (endY - startY) * 0.55) + "px)", offset: 0.5, easing: antic ? "cubic-bezier(.1,.5,.2,1)" : "cubic-bezier(.2,.6,.25,1)" },
-        { transform: "translateY(" + (endY - 0) + "px)", offset: 1 }
-      ], { duration: dur, fill: "forwards" });
+      var endY = centre - (steps + 2) * ch;
+      var pull = Math.min(10, ch * 0.12);
+      var over = Math.min(14, ch * 0.17);
+      var span = endY - restY; // negative: symbols travel upward past the window as the drum rolls down
+      var kf = [
+        { transform: "translateY(" + startY + "px)", offset: 0, easing: "cubic-bezier(.4,0,.6,1)" },
+        { transform: "translateY(" + (startY + pull) + "px)", offset: 0.07, easing: "cubic-bezier(.6,0,.85,.4)" },   // pull-back
+        { transform: "translateY(" + (restY + span * 0.12) + "px)", offset: 0.2, easing: "linear" },                 // accelerate
+        { transform: "translateY(" + (restY + span * 0.8) + "px)", offset: antic ? 0.62 : 0.74, easing: antic ? "cubic-bezier(.05,.45,.15,1)" : "cubic-bezier(.15,.55,.3,1)" },
+        { transform: "translateY(" + (endY - over) + "px)", offset: 0.9, easing: "cubic-bezier(.3,0,.3,1)" },        // overshoot past the stop
+        { transform: "translateY(" + (endY + over * 0.32) + "px)", offset: 0.955, easing: "cubic-bezier(.3,0,.3,1)" }, // spring back
+        { transform: "translateY(" + endY + "px)", offset: 1 }
+      ];
+      var anim = st.animate(kf, { duration: dur, fill: "forwards" });
       anim.onfinish = function () {
         reels[r].classList.remove("spinning", "bfAntic");
         try { anim.cancel(); } catch (e) {}
-        if (r === 2) { tone(78, 0.16, "triangle", 0.62, 0, 38); tone(620, 0.03, "square", 0.1, 0); } else clunk();
+        relayBrake(r, r === 2);
+        if (r === 2) hapticKnock();
         drawReel(r, toIdx);
         reels[r].classList.remove("bfSettle"); void reels[r].offsetWidth; reels[r].classList.add("bfSettle");
-        setTimeout(function () { reels[r].classList.remove("bfSettle"); }, 280);
+        setTimeout(function () { reels[r].classList.remove("bfSettle"); }, 300);
         resolve();
       };
     });
@@ -280,6 +301,7 @@
     var row = document.querySelector('.ptRow[data-sym="' + sym + '"]');
     if (row) row.classList.add("bfPtWin");
     if (res.win > 0) countPot(res.win);
+    hapticKnock(); // OLL-434: punchy knock on a win
   }
   function countPot(amount) {
     var el = $("ledPot"); if (!el) return;
@@ -480,6 +502,18 @@
       else { showDice(final); clunk(); B.busy = false; done(); }
     })();
   }
+  // OLL-434: tile-by-tile chase light as the marker hops square by square.
+  function chaseLight(step, last) {
+    var lab = document.querySelector('#archBoard .atile[data-step="' + step + '"]');
+    var slab = document.querySelector('.gpSlab[data-step="' + step + '"]');
+    [lab, slab].forEach(function (el) {
+      if (!el) return;
+      el.classList.remove("gpChase"); void el.getBoundingClientRect(); el.classList.add("gpChase");
+      if (last) el.classList.add("gpChaseLast"); else el.classList.remove("gpChaseLast");
+      setTimeout(function () { el.classList.remove("gpChase", "gpChaseLast"); }, last ? 520 : 300);
+    });
+    B.chaseLights = (B.chaseLights || 0) + 1;
+  }
   function moveMarker(steps, done) {
     var b = B.board; var i = 0;
     b.passedGate = false;
@@ -490,9 +524,11 @@
       var from = b.pos;
       b.pos = b.pos % N_TILES + 1;
       b.visited[b.pos] = true;
-      // mechanical pip / clack on every square
-      tone(1250, 0.025, "square", 0.14);
-      tone(380, 0.04, "triangle", 0.16);
+      // mechanical pip / clack on every square, pitch climbing tile by tile (OLL-434 chase)
+      var chaseF = 980 * Math.pow(2, (i - 1) / 12);
+      tone(chaseF, 0.03, "square", 0.15);
+      tone(380 + i * 30, 0.04, "triangle", 0.16);
+      chaseLight(b.pos, i === steps);
       var passing = from === GATE && i < steps; // stepped off the gate without stopping on it
       if (from === GATE) { b.passedGate = true; }
       if (passing) {
@@ -647,6 +683,28 @@
       setTimeout(step, 200);
     })();
   }
+  // OLL-434: coin-tray pot rattle + bold floating "+500!" pop over the centre panel on cash tiles.
+  function coinRattle(big) {
+    for (var k = 0; k < (big ? 9 : 6); k++) {
+      var w = k * 0.045 + Math.random() * 0.02;
+      tone(2400 + Math.random() * 1800, 0.035, "square", 0.07, w);
+      tone(5200 + Math.random() * 1500, 0.02, "triangle", 0.04, w + 0.01);
+    }
+    tone(180, 0.12, "triangle", 0.3, 0, 90);
+  }
+  function cashHit(amt) {
+    coinRattle(amt >= 350);
+    if (amt >= 350) hapticKnock();
+    var host = $("loopInner"); if (!host) return;
+    var old = host.querySelector(".gpCashPop"); if (old) old.remove();
+    var pop = document.createElement("div");
+    pop.className = "gpCashPop" + (amt >= 500 ? " big" : "");
+    pop.setAttribute("aria-hidden", "true");
+    pop.textContent = "+" + amt + "!";
+    host.appendChild(pop);
+    B.cashPops = (B.cashPops || 0) + 1;
+    setTimeout(function () { if (pop.parentNode) pop.remove(); }, 1500);
+  }
   function resolveTile(d) {
     var b = B.board; if (!b) return;
     var t = TILES[b.pos];
@@ -654,7 +712,7 @@
     if (feat()) feat().rolls = (feat().rolls || 0) + 1;
     note("LAND " + b.pos + " " + t.kind);
     var pre = passed && b.pos !== GATE ? "PAST THE GATE! " : "";
-    if (t.kind === "cash") { addPot(t.amt); b.mode = "ready"; game.state.message = pre + "LANDED +" + t.amt + "! POT " + pot() + " — COLLECT OR ROLL DICE"; tone(880, 0.12, "triangle", 0.2); }
+    if (t.kind === "cash") { addPot(t.amt); b.mode = "ready"; game.state.message = pre + "LANDED +" + t.amt + "! POT " + pot() + " — COLLECT OR ROLL DICE"; tone(880, 0.12, "triangle", 0.2); cashHit(t.amt); }
     else if (t.kind === "start") { b.mode = "ready"; game.state.message = pre + "BACK ON START — COLLECT OR ROLL DICE"; }
     else if (t.kind === "pint") {
       addPot(150); b.mode = "ready";
@@ -665,7 +723,7 @@
       setTimeout(function () { B.busy = false; if (B.board === b && b.mode === "ready" && phase() === "feature") rollBoard(true); else paint(); }, 1100);
       return;
     }
-    else if (t.kind === "cashin") { addPot(350); b.mode = "ready"; game.state.message = pre + "CASH IN HAND! +350 TKNS · POT " + pot() + " — COLLECT OR ROLL DICE"; tone(880, 0.12, "triangle", 0.2); }
+    else if (t.kind === "cashin") { addPot(350); b.mode = "ready"; game.state.message = pre + "CASH IN HAND! +350 TKNS · POT " + pot() + " — COLLECT OR ROLL DICE"; tone(880, 0.12, "triangle", 0.2); cashHit(350); }
     else if (t.kind === "van") {
       var vb = pot(); addPot(-Math.min(150, vb)); b.mode = "ready";
       game.state.message = pre + "DODGY VAN REPAIR! -150 TKNS" + (vb < 150 ? " (POT " + vb + " → 0)" : "") + " · POT " + pot() + " — COLLECT OR ROLL DICE";
@@ -682,7 +740,7 @@
       B.busy = true; moveBack(2, function () { B.busy = false; b.fromBack = true; resolveTile(b.dice || d); b.fromBack = false; });
       return;
     }
-    else if (t.kind === "tea") { b.tea = true; b.mode = "ready"; game.state.message = pre + "☕ TEA BREAK! SHIELD ON — COLLECT OR ROLL DICE"; tone(990, 0.14, "sine", 0.2); }
+    else if (t.kind === "tea") { b.tea = true; b.mode = "ready"; hapticKnock(); game.state.message = pre + "☕ TEA BREAK! SHIELD ON — COLLECT OR ROLL DICE"; tone(990, 0.14, "sine", 0.2); }
     else if (t.kind === "key") {
       if (b.taken[b.pos]) { b.mode = "ready"; game.state.message = pre + "KEY ALREADY TAKEN — COLLECT OR ROLL DICE"; }
       else { b.taken[b.pos] = true; if (giveKey(b, pre + "GOT A")) { UI.render(); return; } }
@@ -734,7 +792,7 @@
       tone(880, 0.12, "triangle", 0.22); tone(1175, 0.12, "triangle", 0.22, 0.12); tone(1568, 0.25, "triangle", 0.24, 0.24);
       UI.render(); paint();
       B.busy = true;
-      announceWheelGate(b);
+      announceWheelGate(b); hapticKnock(); setTimeout(hapticKnock, 180);
       setTimeout(function () { B.busy = false; if (B.board === b && phase() === "feature") openJackpot(); paint(); }, 1500 + 1100);
       return;
     }
