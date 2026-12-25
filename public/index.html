@@ -34,7 +34,7 @@
   <div class="bg-glow bg-glow-2" aria-hidden="true"></div>
 
   <div id="app" class="hub-shell">
-    <!-- TOP MARQUEE HEADER -->
+    <!-- TOP MARQUEE HEADER (compact single row on phone/desktop hub; full layout kept on /tv) -->
     <header class="hub-header">
       <div class="brand-block">
         <div class="marquee-pill">
@@ -42,9 +42,24 @@
           <span class="free-play-badge">FREE PLAY · NO REAL MONEY</span>
           <span class="mode-chip" id="modeChip">ARCADE HUB</span>
         </div>
-        <h1 class="hub-title" id="hubTitle">ARCADES ON ACID</h1>
+        <div class="hub-top-row">
+          <div class="hub-brand-line">
+            <h1 class="hub-title" id="hubTitle">ARCADES ON ACID</h1>
+            <span class="hub-free-mini" aria-label="Free play, no real money">FREE PLAY</span>
+          </div>
+          <div class="hub-top-actions">
+            <button id="hubProfileChip" class="hub-profile-chip" type="button" aria-haspopup="dialog" aria-label="Profile and Acid Wallet">
+              <img id="hubProfileAv" class="hub-profile-av" alt="" hidden />
+              <span class="hub-profile-ico" id="hubProfileIco" aria-hidden="true">👤</span>
+              <span class="hub-profile-name" id="hubProfileName">Profile</span>
+            </button>
+            <button id="hubMenuBtn" class="hub-menu-btn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="hubMenu">☰ Menu</button>
+          </div>
+        </div>
         <p class="hub-subtitle" id="hubSubtitle">5 free browser games on phone or TV — no download, no sign-up. Play solo or text a link to mates &amp; family.</p>
-        <div class="header-actions">
+        <div class="hub-menu-hint" id="hubMenuHint" role="status" hidden>New here? Tap <strong>☰ Menu</strong> for your profile, how it works &amp; QR</div>
+        <!-- Header controls: shown inline on /tv; moved inside the ☰ Menu sheet on phone/desktop hub -->
+        <div class="header-actions" id="headerActions">
           <a id="viewToggleBtn" class="pill-btn" href="/tv">📺 TV Mode</a>
           <button id="howItWorksBtn" class="pill-btn how-btn" type="button" aria-haspopup="dialog" aria-controls="howModal"><span class="how-q" aria-hidden="true">?</span> How it works</button>
           <button id="filterAllBtn" class="pill-btn active" type="button" data-filter="all">All Cabinets <span id="countAll">7</span></button>
@@ -69,12 +84,13 @@
       </aside>
     </header>
 
+
     <!-- GAME TILE GRID -->
     <main class="hub-main">
       <section class="tile-grid" id="tileGrid" aria-label="Game Cabinets"><p class="hub-loading" role="status" style="grid-column:1/-1;text-align:center;opacity:.8;padding:28px 8px;font-weight:700">Lighting up the cabinets…</p></section>
       <div class="empty-state" id="emptyState" hidden>
         <div class="empty-icon">🕹️</div>
-        <p>No cabinets visible right now. Open <strong>⚙️ Owner</strong> to switch games back on.</p>
+        <p>No cabinets visible right now. Open <strong>⚙️ Owner Controls</strong> in the <strong>☰ Menu</strong> to switch games back on.</p>
       </div>
     </main>
 
@@ -84,6 +100,62 @@
       <a class="footer-pass-link" href="/passes" style="display:inline-block;margin-top:6px;color:#ffc83d;text-decoration:none;font-weight:700;letter-spacing:.06em">🎟️ All-Games Pass &amp; Party Packs <span style="opacity:.7;font-weight:400">· preview</span></a>
     </footer>
   </div>
+
+  <!-- ☰ MENU SHEET (phone/desktop hub) -->
+  <div class="hub-menu-layer" id="hubMenu" hidden>
+    <div class="hub-menu-sheet" role="dialog" aria-modal="true" aria-labelledby="hubMenuTitle">
+      <div class="hub-menu-head">
+        <h2 class="hub-menu-title" id="hubMenuTitle">☰ Menu</h2>
+        <button class="hub-menu-close" id="hubMenuClose" type="button" aria-label="Close menu">✕</button>
+      </div>
+      <div class="hub-menu-list">
+        <button class="hub-menu-item" id="menuProfileBtn" type="button"><span class="hub-menu-ico" aria-hidden="true">👤</span><span class="hub-menu-text"><strong>Profile &amp; Acid Wallet</strong><small id="menuProfileSub">Name, sprite &amp; fun chips</small></span></button>
+        <button class="hub-menu-item" id="menuHowBtn" type="button" aria-haspopup="dialog"><span class="hub-menu-ico" aria-hidden="true">❓</span><span class="hub-menu-text"><strong>How It Works</strong><small>4 quick steps</small></span></button>
+        <button class="hub-menu-item" id="menuQrBtn" type="button" aria-haspopup="dialog"><span class="hub-menu-ico" aria-hidden="true">📱</span><span class="hub-menu-text"><strong>QR Code &amp; Share</strong><small>Scan or send the link</small></span></button>
+        <a class="hub-menu-item" id="menuTvBtn" href="/tv"><span class="hub-menu-ico" aria-hidden="true">📺</span><span class="hub-menu-text"><strong>TV Mode</strong><small>Big-screen living-room view</small></span></a>
+        <div class="hub-menu-group" aria-label="Sound and filter">
+          <div class="hub-menu-group-title"><span aria-hidden="true">🔊</span> Sound &amp; Filter</div>
+          <div class="hub-menu-seg" id="menuSoundSlot"></div>
+          <div class="hub-menu-seg" id="menuFilterSlot" role="group" aria-label="Cabinet filter"></div>
+        </div>
+        <button class="hub-menu-item hub-menu-owner" id="menuOwnerBtn" type="button" aria-haspopup="dialog"><span class="hub-menu-ico" aria-hidden="true">⚙️</span><span class="hub-menu-text"><strong>Owner Controls</strong><small>PIN protected</small></span></button>
+      </div>
+      <div class="hub-menu-foot">JS47 · Free play · no cash · passes preview</div>
+    </div>
+  </div>
+
+  <!-- QR CODE & SHARE WINDOW -->
+  <div class="modal-backdrop hub-win" id="qrModal" hidden role="dialog" aria-modal="true" aria-labelledby="qrModalTitle">
+    <div class="modal-card hub-win-card">
+      <button class="modal-close" id="qrModalClose" type="button" aria-label="Close">✕</button>
+      <h2 class="hub-win-title" id="qrModalTitle">📱 QR Code &amp; Share</h2>
+      <div class="hub-qr-slot" id="qrModalSlot"></div>
+      <div class="hub-win-actions">
+        <button class="launch-btn" id="qrShareBtn" type="button">📨 Share link</button>
+        <button class="launch-btn secondary" id="qrCopyBtn" type="button">🔗 Copy link</button>
+      </div>
+      <p class="hub-win-note" id="qrShareNote" role="status">Point a phone camera at the code · no logins · no app installs</p>
+    </div>
+  </div>
+
+  <!-- 4-STEP HOW IT WORKS WINDOW -->
+  <div class="modal-backdrop hub-win" id="quickStartModal" hidden role="dialog" aria-modal="true" aria-labelledby="quickStartTitle">
+    <div class="modal-card hub-win-card how-win-card">
+      <button class="modal-close" id="quickStartClose" type="button" aria-label="Close">✕</button>
+      <section class="quick-start" id="quickStart" aria-labelledby="quickStartTitle">
+        <div class="qs-head">
+          <h2 class="qs-title" id="quickStartTitle"><span aria-hidden="true">✨</span> How it works</h2>
+        </div>
+        <ol class="qs-steps">
+          <li><button class="qs-step" type="button" data-qs="1"><span class="qs-num" aria-hidden="true">1</span><span class="qs-text"><strong>Make a profile</strong><span>Pick your name &amp; avatar — instant Acid Wallet</span></span></button></li>
+          <li><button class="qs-step" type="button" data-qs="2"><span class="qs-num" aria-hidden="true">2</span><span class="qs-text"><strong>Pick a game &amp; play</strong><span>Bingo, Quiz, Poker, Pontoon, Roulette, Perp Boy &amp; On't Graft</span></span></button></li>
+          <li><button class="qs-step" type="button" data-qs="3"><span class="qs-num" aria-hidden="true">3</span><span class="qs-text"><strong>Add friends &amp; play live</strong><span>Scan the TV QR or share a room link</span></span></button></li>
+          <li><a class="qs-step" data-qs="4" href="/passes"><span class="qs-num" aria-hidden="true">4</span><span class="qs-text"><strong>Win a free pass</strong><span>Keep it or gift it by text, QR code, or link!</span><em class="qs-note">Free play · no cash · passes preview</em></span></a></li>
+        </ol>
+      </section>
+    </div>
+  </div>
+  <div class="qs-back" id="quickStartBack" hidden><button type="button" aria-label="Show the quick start guide">? Quick guide</button></div>
 
   <!-- GAME LAUNCH / COMING SOON MODAL -->
   <div class="modal-backdrop" id="gameModal" hidden role="dialog" aria-modal="true" aria-labelledby="modalTitle">
@@ -178,6 +250,9 @@
 
   <script type="module" src="/app.js"></script>
   <script type="module" src="/hubWallet.js"></script>
+  <script src="/quickStart.js" defer></script>
+  <script type="module" src="/hubMenu.js"></script>
+  <script type="module" src="/walletBackup.js"></script>
   <script type="module" src="/feedback.js?v=fb356"></script>
   <script>
     if ("serviceWorker" in navigator) window.addEventListener("load", () => { navigator.serviceWorker.register("/sw.js").catch(() => {}); });

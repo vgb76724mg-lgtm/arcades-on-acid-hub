@@ -454,3 +454,191 @@ body.tv-mode .modal-qr-sub { font-weight: 700; font-size: 13px; color: #444; }
   body:not(.tv-mode) .hub-header { gap: 6px; margin-bottom: 8px; }
   body:not(.tv-mode) .tile-art { height: 88px; }
 }
+
+/* 4-STEP QUICK START STRIP (25 Dec 2026, local, JS47) */
+.quick-start[hidden], .qs-back[hidden] { display: none !important; }
+.quick-start {
+  margin: 10px 0 14px; padding: 8px 10px 10px; border-radius: 16px;
+  background: linear-gradient(160deg, rgba(28,20,64,.96), rgba(13,20,48,.96));
+  border: 2px solid var(--gold); box-shadow: 0 0 16px rgba(255,79,154,.28), var(--shadow);
+  max-width: 100%;
+}
+.qs-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.qs-title { margin: 0; font-size: 15px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: var(--gold); }
+.qs-close {
+  flex: 0 0 auto; min-height: 32px; padding: 4px 12px; border-radius: 999px; cursor: pointer;
+  border: 1.5px solid rgba(255,200,61,.7); background: rgba(255,200,61,.12); color: #ffe08a; font-weight: 800; font-size: 13px;
+}
+.qs-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.qs-steps li { min-width: 0; display: flex; }
+.qs-step {
+  flex: 1 1 auto; display: flex; align-items: flex-start; gap: 8px; min-width: 0; text-align: left; text-decoration: none;
+  padding: 7px 8px; border-radius: 12px; cursor: pointer; color: var(--text); font: inherit;
+  background: rgba(255,255,255,.05); border: 1.5px solid rgba(46,230,255,.35);
+}
+.qs-step:hover, .qs-step:focus-visible { border-color: var(--gold); background: rgba(255,200,61,.1); outline: none; }
+.qs-num {
+  flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+  font-weight: 900; font-size: 15px; color: #2a1600;
+  background: linear-gradient(180deg, #ffe066, #ffb300); box-shadow: 0 2px 0 #a8740a;
+}
+.qs-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.qs-text strong { font-size: 14.5px; font-weight: 900; line-height: 1.2; color: #fff; }
+.qs-text span { font-size: 12.5px; font-weight: 700; line-height: 1.25; color: #d9d2ff; overflow-wrap: anywhere; }
+.qs-note { font-style: normal; font-size: 10.5px; font-weight: 800; letter-spacing: .03em; color: var(--acid); opacity: .9; margin-top: 1px; }
+.qs-back { display: flex; justify-content: flex-end; margin: 4px 0 6px; }
+.qs-back button {
+  min-height: 28px; padding: 2px 10px; border-radius: 999px; cursor: pointer; font-size: 12px; font-weight: 800;
+  border: 1px solid rgba(255,200,61,.45); background: transparent; color: #ffe08a; opacity: .85;
+}
+@keyframes qsPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(255,210,80,0); } 50% { box-shadow: 0 0 0 5px rgba(255,210,80,.45), 0 0 22px 4px rgba(255,120,220,.4); } }
+.qs-pulse { animation: qsPulse 1s ease-in-out 2; border-radius: 16px; }
+@media (prefers-reduced-motion: reduce) { .qs-pulse { animation: none; outline: 3px solid #ffd54f; } }
+@media (max-width: 760px) {
+  .quick-start { margin: 6px 0 8px; padding: 5px 7px 7px; border-radius: 14px; }
+  .qs-head { margin-bottom: 5px; }
+  .qs-title { font-size: 13px; }
+  .qs-close { min-height: 30px; font-size: 12px; padding: 3px 10px; }
+  .qs-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .qs-step { gap: 6px; padding: 5px 6px; }
+  .qs-num { width: 22px; height: 22px; font-size: 13px; }
+  .qs-text strong { font-size: 13px; }
+  .qs-text span { font-size: 11px; line-height: 1.2; }
+  .qs-note { font-size: 9.5px; }
+}
+body.tv-mode .quick-start, body.tv-mode .qs-back { display: none !important; }
+
+
+/* ===== Compact ☰ Menu hub (25 Dec 2026, local, JS47) — phone/desktop hub only; /tv keeps its living-room layout ===== */
+body.hub-compact .hub-header { display: block; margin-bottom: 10px; }
+body.hub-compact .marquee-pill,
+body.hub-compact .hub-subtitle,
+body.hub-compact .header-actions,
+body.hub-compact .aoaHubWallet,
+body.hub-compact > .qr-card { display: none !important; }
+body.hub-compact .hub-shell { padding-top: 10px; }
+.hub-top-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.hub-brand-line { display: flex; align-items: center; gap: 7px; min-width: 0; flex: 1 1 auto; }
+body.hub-compact .hub-title { margin: 0; font-size: clamp(22px, 6.2vw, 40px); line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hub-free-mini {
+  flex: 0 0 auto; font-size: 9.5px; font-weight: 900; letter-spacing: .08em; color: var(--acid);
+  border: 1.5px solid var(--acid); border-radius: 999px; padding: 2px 6px; background: rgba(166,255,46,.10); white-space: nowrap;
+}
+.hub-top-actions { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+.hub-profile-chip {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 40px; max-width: 118px; padding: 4px 10px 4px 6px;
+  border-radius: 999px; border: 2px solid var(--gold); background: linear-gradient(160deg,#1b1240,#0d1f3d); color: #fff;
+  font: inherit; font-weight: 900; font-size: 13px; cursor: pointer;
+}
+.hub-profile-av { width: 28px; height: 28px; border-radius: 50%; object-fit: contain; background: #fff; flex: 0 0 auto; }
+.hub-profile-av[hidden], .hub-profile-ico[hidden] { display: none; }
+.hub-profile-ico { font-size: 17px; line-height: 1; }
+.hub-profile-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.hub-menu-btn {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 4px 12px; border-radius: 12px;
+  border: 2px solid #fff3a0; background: linear-gradient(180deg,#ffe066,#ff9f1c); color: #2a1400;
+  font: inherit; font-weight: 900; font-size: 15px; cursor: pointer; box-shadow: 0 3px 0 #8a4b00; white-space: nowrap;
+}
+.hub-menu-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #8a4b00; }
+.hub-menu-flash { animation: hubMenuFlash .5s ease-in-out 4; }
+@keyframes hubMenuFlash { 0%,100% { box-shadow: 0 3px 0 #8a4b00; } 50% { box-shadow: 0 0 0 5px rgba(255,224,102,.75), 0 0 22px #ffe066; } }
+.hub-menu-hint {
+  margin: 6px 0 0 auto; width: fit-content; max-width: 100%; padding: 5px 10px; border-radius: 10px;
+  background: #1b1240; border: 1.5px solid var(--gold); color: #fff; font-size: 12.5px; font-weight: 800;
+}
+.hub-menu-hint[hidden] { display: none; }
+.hub-menu-hint strong { color: var(--gold); }
+body.tv-mode .hub-top-actions, body.tv-mode .hub-free-mini, body.tv-mode .hub-menu-hint { display: none !important; }
+body.tv-mode .hub-top-row { display: block; }
+body.tv-mode .hub-brand-line { display: block; }
+
+/* Menu sheet */
+.hub-menu-layer { position: fixed; inset: 0; z-index: 70; background: rgba(4,2,12,.62); }
+.hub-menu-layer[hidden] { display: none; }
+.hub-menu-sheet {
+  position: absolute; top: calc(8px + env(safe-area-inset-top, 0px)); right: 8px;
+  width: min(330px, calc(100vw - 16px)); max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); overflow: auto;
+  box-sizing: border-box; padding: 10px 10px 8px; border-radius: 18px;
+  background: linear-gradient(170deg, #221a4d, #0f0b22); border: 3px solid var(--gold);
+  box-shadow: 0 0 34px rgba(255,200,61,.35), 0 14px 40px rgba(0,0,0,.6); color: #fff;
+}
+.hub-menu-head { display: flex; align-items: center; justify-content: space-between; margin: 0 0 8px 4px; }
+.hub-menu-title { margin: 0; font-size: 18px; font-weight: 900; letter-spacing: .06em; color: var(--gold); }
+.hub-menu-close {
+  width: 40px; height: 40px; border-radius: 50%; border: 2px solid #fff; background: rgba(0,0,0,.55); color: #fff;
+  font-size: 18px; font-weight: 900; cursor: pointer;
+}
+.hub-menu-list { display: flex; flex-direction: column; gap: 7px; }
+.hub-menu-item {
+  display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; min-height: 52px; padding: 7px 12px;
+  border-radius: 14px; border: 2px solid var(--line); background: var(--panel); color: var(--text);
+  font: inherit; text-align: left; text-decoration: none; cursor: pointer;
+}
+.hub-menu-item:hover, .hub-menu-item:focus-visible { border-color: var(--cyan); outline: none; }
+.hub-menu-item:active { transform: translateY(1px); }
+.hub-menu-ico { font-size: 22px; width: 28px; text-align: center; flex: 0 0 auto; }
+.hub-menu-text { display: flex; flex-direction: column; min-width: 0; }
+.hub-menu-text strong { font-size: 16px; font-weight: 900; line-height: 1.15; }
+.hub-menu-text small { font-size: 12px; font-weight: 700; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hub-menu-owner { border-style: dashed; }
+.hub-menu-owner .hub-menu-text strong { color: var(--muted); }
+.hub-menu-group { padding: 8px 10px; border-radius: 14px; border: 2px solid var(--line); background: rgba(255,255,255,.03); }
+.hub-menu-group-title { font-size: 14px; font-weight: 900; color: var(--gold); margin-bottom: 6px; letter-spacing: .04em; }
+.hub-menu-seg { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.hub-menu-seg + .hub-menu-seg { margin-top: 6px; }
+.hub-menu-seg .pill-btn { min-height: 40px; font-size: 13px; padding: 6px 10px; flex: 1 1 auto; justify-content: center; }
+.hub-menu-foot { margin-top: 8px; text-align: center; font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .04em; }
+
+/* Small focused windows */
+.hub-win { z-index: 80; padding: 12px; }
+.hub-win-card { width: min(380px, 100%); padding: 16px 14px 14px; box-sizing: border-box; text-align: center; border-color: var(--gold); }
+.hub-win-title { margin: 2px 36px 10px; font-size: 20px; color: var(--gold); }
+.hub-qr-slot { display: flex; justify-content: center; }
+.hub-qr-slot .qr-card {
+  display: flex !important; flex-direction: column; align-items: center; text-align: center; gap: 8px;
+  padding: 10px; width: 100%; box-sizing: border-box;
+}
+.hub-qr-slot .qr-img { width: 200px; height: 200px; }
+.hub-qr-slot .qr-copy { max-width: 100%; }
+.hub-win-actions { display: flex; gap: 8px; justify-content: center; margin-top: 10px; flex-wrap: wrap; }
+.hub-win-actions .launch-btn { min-height: 46px; font-size: 15px; flex: 1 1 130px; }
+.hub-win-note { margin: 10px 0 0; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.how-win-card { width: min(400px, 100%); text-align: left; }
+.how-win-card .quick-start { margin: 0; padding: 0; border: none; background: none; box-shadow: none; }
+.how-win-card .qs-head { margin: 4px 40px 8px 2px; }
+.how-win-card .qs-steps { grid-template-columns: 1fr; gap: 7px; }
+.how-win-card .qs-step { padding: 8px 10px; min-height: 50px; }
+.how-win-card .qs-text strong { font-size: 15px; }
+.how-win-card .qs-text span { font-size: 12.5px; }
+@media (max-width: 760px) {
+  body.hub-compact .hub-shell { padding-top: 8px; }
+  body.hub-compact .hub-header { margin-bottom: 8px; }
+}
+@media (max-width: 360px) {
+  .hub-free-mini { display: none; }
+  .hub-profile-chip { max-width: 96px; }
+}
+@media (max-height: 700px) {
+  .hub-qr-slot .qr-img { width: 150px; height: 150px; }
+  .hub-menu-item { min-height: 46px; }
+  .how-win-card .qs-step { min-height: 44px; padding: 6px 8px; }
+}
+@media (prefers-reduced-motion: reduce) { .hub-menu-flash { animation: none; outline: 3px solid #ffe066; } }
+
+/* Phone header: keep the full ARCADES ON ACID title readable — FREE PLAY badge sits just under the title */
+@media (max-width: 520px) {
+  body.hub-compact .hub-brand-line { flex-direction: column; align-items: flex-start; gap: 2px; }
+  body.hub-compact .hub-title { font-size: 20px; max-width: 100%; overflow: visible; text-overflow: clip; }
+  body.hub-compact .hub-title .hub-title-l2 { display: block; }
+  body.hub-compact .hub-brand-line { flex-direction: column; align-items: flex-start; gap: 1px; }
+  body.hub-compact .hub-free-mini { display: inline-block; }
+  body.hub-compact .hub-free-mini { font-size: 8.5px; padding: 1px 5px; }
+  body.hub-compact .hub-top-row { align-items: center; }
+}
+@media (max-width: 360px) {
+  body.hub-compact .hub-free-mini { display: inline-block; }
+  body.hub-compact .hub-title { font-size: 17px; }
+}
+
+/* Wider screens keep the title on one line */
+@media (min-width: 521px) { body.hub-compact .hub-title .hub-title-l2 { display: inline; } }

@@ -1,7 +1,7 @@
 import { createAoaAudio, mountVolumePill } from "/aoaFairground.js";
 const $ = (id) => document.getElementById(id);
 
-const isTvMode = window.location.pathname.startsWith("/tv");
+const isTvMode = window.location.pathname.startsWith("/tv") || new URLSearchParams(window.location.search).get("tv") === "1";
 let config = { hubTitle: "ARCADES ON ACID", hubSubtitle: "", games: [] };
 let currentFilter = "all";
 let ownerPinSession = "";

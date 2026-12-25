@@ -190,7 +190,7 @@
       "id": "pub-fruit-bandit",
       "title": "On't Graft",
       "tagline": "90s Pub Fruit Bandit · Hold, Nudge, Hi-Lo & Feature Trail · Free Fun Credits",
-      "status": "coming_soon",
+      "status": "playable",
       "category": "Arcade Cabinet",
       "players": "1P · Portrait Cabinet",
       "accent": "#f7b500",
@@ -201,8 +201,8 @@
         "/art/oldbo.png",
         "/art/prichard.png"
       ],
-      "badgeText": "COMING SOON",
-      "links": {},
+      "badgeText": "PLAYABLE · FUN TOKENS",
+      "links": { "play": "/ont-graft" },
       "teaser": {
         "headline": "Classic 90s British pub fruit machine vibes — strictly free play-money.",
         "bullets": [

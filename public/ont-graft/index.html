@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a0820">
+<title>On't Graft · 90s Pub Fruit Bandit · Arcades on Acid</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/ont-graft/styles.css">
+</head>
+<body class="classic">
+<div id="app">
+  <header class="topbar">
+    <a class="back" id="backHub" href="/">← Hub</a>
+    <div class="walletPill" id="walletPill" title="Acid Wallet · fun tokens only">🪙 <b id="pillTokens">5,000</b><span id="pillBankedWrap"> · 🎰 <b id="pillBanked">0</b></span></div>
+    <button type="button" class="viewToggle" id="viewToggle" aria-label="Switch cabinet view">Full Board</button>
+    <button type="button" class="iconBtn" id="settingsBtn" aria-label="Settings">⚙</button>
+    <button type="button" class="iconBtn owner" id="ownerBtn" aria-label="Owner PIN">🔒</button>
+  </header>
+
+  <main class="cabinet" id="cabinet">
+    <div class="topGlassHead" id="topGlass">
+      <div class="topGlassTitle">★ TOP GLASS · FEATURES ★</div>
+      <button type="button" class="glassPill" id="backReelsBtn">↓ Back to Reels</button>
+    </div>
+    <div class="glassJoin" id="glassJoin" aria-hidden="true"></div>
+    <div class="marquee glassPlate" id="lowerGlass">
+      <div class="chase" id="chase" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <h1><svg class="mqIcon mqCrowbar" viewBox="0 0 64 40" aria-hidden="true" focusable="false"><defs><linearGradient id="mqCbSteel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a80"/><stop offset=".45" stop-color="#e0202a"/><stop offset="1" stop-color="#7a0810"/></linearGradient></defs><g transform="rotate(-18 32 20)"><path d="M8 24 C4 16 8 9 16 8 L20 13 C15 14 13 18 15 22 Z" fill="url(#mqCbSteel)" stroke="#3a0408" stroke-width="1.6" stroke-linejoin="round"/><rect x="14" y="17" width="40" height="7" rx="3.5" fill="url(#mqCbSteel)" stroke="#3a0408" stroke-width="1.6"/><path d="M54 17 C60 16 62 20 60 25 L55 24 Z" fill="url(#mqCbSteel)" stroke="#3a0408" stroke-width="1.6" stroke-linejoin="round"/><path d="M20 19 H50" stroke="#ffd0cc" stroke-width="1.4" stroke-linecap="round" opacity=".8"/></g></svg> ON'T GRAFT <svg class="mqIcon mqBush" viewBox="0 0 48 40" aria-hidden="true" focusable="false"><defs><radialGradient id="mqBushG" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#9bf06a"/><stop offset=".55" stop-color="#3fae34"/><stop offset="1" stop-color="#17661a"/></radialGradient></defs><rect x="21" y="28" width="6" height="10" rx="2" fill="#6b3d14"/><circle cx="14" cy="24" r="9" fill="url(#mqBushG)"/><circle cx="34" cy="24" r="9" fill="url(#mqBushG)"/><circle cx="24" cy="15" r="11" fill="url(#mqBushG)"/><circle cx="24" cy="25" r="10" fill="url(#mqBushG)"/><circle cx="20" cy="12" r="2" fill="#d8ffb0" opacity=".8"/><circle cx="31" cy="20" r="1.6" fill="#d8ffb0" opacity=".7"/></svg></h1>
+      <div class="marqueeSub">90s PUB FRUIT BANDIT · FREE FUN TOKENS</div>
+    </div>
+
+    <section class="ledBank" id="ledBank" aria-label="LED readouts">
+      <div class="ledCell"><span class="ledLab">BANK</span><span class="ledWin"><span class="segs" id="ledBankVal" data-digits="5"></span></span></div>
+      <div class="ledCell"><span class="ledLab">POT</span><span class="ledWin"><span class="segs" id="ledPot" data-digits="4"></span></span></div>
+      <div class="ledCell spinsCell"><span class="ledLab">SPINS <small>50/SPIN</small></span><button type="button" class="ledWin modeBtn" id="modeBtn" title="Banked spins"><span class="segs" id="ledSpins" data-digits="3"></span></button></div>
+    </section>
+
+    <section class="board prizeStage" id="board" aria-label="Top Glass 1–6 Hi-Lo Dice Prize Wheel">
+      <div class="wheelWrap sideDrums" id="wheelWrap">
+        <div class="diceDrum" id="wheelHub" aria-live="polite">
+          <span class="hubRange" id="hubRange">1–6</span>
+          <div class="diceBody">
+            <div class="knurl knurlL" aria-hidden="true"></div>
+            <div class="diceGlass">
+              <div class="diceCyl" id="diceCyl"></div>
+              <div class="drumShade" aria-hidden="true"></div>
+              <div class="diceIdle" id="diceIdle">?</div>
+            </div>
+            <div class="knurl knurlR" aria-hidden="true"></div>
+          </div>
+          <b class="hubDice" id="hubDice" hidden>?</b>
+          <span class="hubLab">HI-LO</span>
+        </div>
+        <div class="prizeWheel drumBody" id="prizeWheel">
+          <i class="sidePtr sidePtrL" aria-hidden="true"></i>
+          <div class="knurl knurlL" aria-hidden="true"></div>
+          <div class="drumGlass">
+            <div class="wheelRotor drumCyl" id="wheelRotor"></div>
+            <div class="drumShade" aria-hidden="true"></div>
+            <i class="drumWinLine" aria-hidden="true"></i>
+          </div>
+          <div class="knurl knurlR" aria-hidden="true"></div>
+          <i class="sidePtr sidePtrR" aria-hidden="true"></i>
+        </div>
+      </div>
+      <div class="springPull" id="springPull" role="slider" tabindex="0" aria-label="Pull down and release to spin the prize wheel" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div class="pullLabel">PULL</div>
+        <div class="pullTrack"></div>
+        <svg class="pullCoil" id="pullCoil" viewBox="0 0 20 100" preserveAspectRatio="none" aria-hidden="true"><path id="pullCoilPath" d="" fill="none" stroke="#e8c36a" stroke-width="2.4" stroke-linecap="round"/></svg>
+        <div class="pullKnob" id="pullKnob"><span>▼</span></div>
+        <div class="pullBase"></div>
+        <div class="pullHint" id="pullHint" hidden>Pull &amp; release to spin!</div>
+      </div>
+      <div class="boardCentre legacyCentre" hidden aria-hidden="true">
+        <div class="drum" id="drum" data-mode="hilo" aria-label="Hi-Lo spinning reel counter">
+          <span class="drumLabel" id="drumLabel">1–12</span>
+          <div class="drumWindow" id="drumWindow"><div class="drumStrip" id="drumStrip"><b>1</b></div></div>
+        </div>
+        <div class="centreText">
+        <div class="trail" id="trail" aria-label="Feature Trail">
+          <span class="trailLabel">FEATURE TRAIL</span>
+          <div class="trailSteps" id="trailSteps"></div>
+        </div>
+        <div class="boardInfo" id="boardInfo">Light the trail to 8<br>or land 3 GRAFT BONUS</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="reelDeck">
+      <div class="reels" id="reels">
+        <div class="reel" data-reel="0"><div class="strip" id="strip0"></div><div class="heldTag">HELD</div></div>
+        <div class="reel" data-reel="1"><div class="strip" id="strip1"></div><div class="heldTag">HELD</div></div>
+        <div class="reel" data-reel="2"><div class="strip" id="strip2"></div><div class="heldTag">HELD</div></div>
+        <div class="payline" aria-hidden="true"></div>
+      </div>
+      <div class="lever" id="lever" role="slider" tabindex="0" aria-label="Pull the lever down to spin" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div class="leverSlot"></div>
+        <svg class="leverSpring" id="leverSpring" viewBox="0 0 20 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="leverCoilGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a5a08"/><stop offset=".28" stop-color="#fff4b8"/><stop offset=".5" stop-color="#ffc63a"/><stop offset=".72" stop-color="#fffbe0"/><stop offset="1" stop-color="#9a6410"/></linearGradient></defs><path id="leverCoil" d="" fill="none" stroke="url(#leverCoilGrad)" stroke-width="3.6" stroke-linecap="round"/></svg>
+        <div class="leverArm" id="leverArm"><div class="leverShaft"></div><div class="leverKnob"></div></div>
+        <div class="leverBase"></div><div class="pivotBoss" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="armCue" aria-hidden="true">PULL<br>ARM</div>
+        <div class="leverHintArrow" aria-hidden="true">▼</div>
+      </div>
+    </section>
+
+    <div class="classicSpinRow" hidden aria-hidden="true">
+      <button type="button" class="btn spin classicSpin" id="classicSpin">SPIN</button>
+    </div>
+    <div class="classicPeek" id="classicPeek">
+      <button type="button" class="glassPill" id="peekTopBtn">↑ Top Glass</button>
+      <span class="trailBadge" id="trailBadge">Trail 0/8</span>
+    </div>
+
+    <section class="paytable" id="paytable" aria-label="Win and jackpot rows">
+      <span class="ptTitle">WINS</span>
+      <div class="ptRows" id="ptRows"></div>
+    </section>
+
+    <section class="holder" id="holder" aria-label="Coin Fragment Holder">
+      <div class="holderHead"><span class="holderTitle">Coin Fragments</span><span class="holderCount" id="holderCount">0 / 6</span></div>
+      <div class="slots" id="slots"></div>
+      <div class="holderFoot"><span id="holderNote">6 more to forge 1 Bonus Coin</span><span class="bonusCoins" id="bonusCoins" hidden>🪙 <b id="bonusCoinsN">0</b> free spin</span></div>
+    </section>
+
+    <div class="message vfd" id="message" role="status">Press SPIN to get on't graft!</div>
+
+    <section class="orbDeck" id="orbDeck" aria-label="Acid Orb and Hi-Lo Climb Ladder">
+      <div class="orbWrap" id="orbWrap">
+        <div class="acidOrb" id="acidOrb" role="img" aria-label="Acid Orb bonus selector">
+          <div class="orbRing" id="orbRing"></div>
+          <div class="orbCore" id="orbCore"><span id="orbCoreText">ACID<br>ORB</span></div>
+        </div>
+        <button type="button" class="btn stop orbStopBtn" id="orbStopBtn" hidden>STOP</button>
+      </div>
+      <div class="climbSide">
+        <div class="lifeLamp" id="lifeLamp">♥ EXTRA LIFE</div>
+        <div class="climbTitle">HI-LO CLIMB</div>
+        <div class="climbLadder" id="climbLadder"></div>
+        <div class="repeatBox" id="repeatBox" hidden>
+          <div class="repeatTitle">REPEAT CHANCE?</div>
+          <div class="repeatBtns">
+            <button type="button" class="btn repeatYes" id="repeatYes">YES</button>
+            <button type="button" class="btn repeatNo" id="repeatNo">NO</button>
+          </div>
+        </div>
+        <div class="zoneLamp" id="zoneLamp" hidden>HIGHER PRIZE ZONE</div>
+      </div>
+    </section>
+
+    <section class="hilo" id="hiloPanel" hidden>
+      <div class="hiloNum" id="hiloNum">7</div>
+      <div class="hiloLadder" id="hiloLadder"></div>
+    </section>
+
+
+    <section class="controls buttonDeck mfDeck" id="controls">
+      <div class="deckScrew tl" aria-hidden="true"></div><div class="deckScrew tr" aria-hidden="true"></div>
+      <div class="btnRow acts legacyActs" hidden aria-hidden="true">
+        <button type="button" class="btn hi" id="hiBtn" tabindex="-1">HI</button>
+        <button type="button" class="btn lo" id="loBtn" tabindex="-1">LO</button>
+      </div>
+      <div class="reelBtnRow" id="reelBtnRow" aria-label="Reel buttons: Hold, Nudge, Hi-Lo">
+        <button type="button" class="btn hold mf" data-hold="0" id="hold0"><span class="mfMain">HOLD 1</span><small class="mfSub"><i class="sN">NUDGE</i><i class="sH">HI</i></small></button>
+        <button type="button" class="btn hold mf" data-hold="1" id="hold1"><span class="mfMain">HOLD 2</span><small class="mfSub"><i class="sN">NUDGE</i><i class="sL">LO</i></small></button>
+        <button type="button" class="btn hold mf" data-hold="2" id="hold2"><span class="mfMain">HOLD 3</span><small class="mfSub"><i class="sN">NUDGE</i></small></button>
+      </div>
+      <div class="btnRow companion" id="companionRow">
+        <button type="button" class="btn collect" id="collectBtn">COLLECT</button>
+        <button type="button" class="btn exchange deckExchange" id="exchangeBtn">EXCHANGE</button>
+        <button type="button" class="btn cancel" id="cancelBtn">CANCEL</button>
+        <button type="button" class="btn spin" id="spinBtn"><span class="startWord">START</span><small class="spinSub">SPIN</small></button>
+      </div>
+      <div class="deckScrew bl" aria-hidden="true"></div><div class="deckScrew br" aria-hidden="true"></div>
+    </section>
+
+
+    <div class="coinTrough" id="coinTrough" aria-hidden="true"></div>
+    <footer class="cabFoot">JS47 · Free fun Acid Tokens only · no cash value · no cash-out</footer>
+    <div class="classicSpacer" id="classicSpacer" aria-hidden="true"></div>
+  </main>
+</div>
+
+<div class="hint" id="hint" hidden>
+  <b>How to graft:</b> HOLD locks reels when the amber buttons flash · NUDGES slide a reel down one step (tap the reel) · fill the brass COIN FRAGMENT holder (6 pieces) to forge a free Bonus Coin spin · or PULL THE LEVER down past the mark to spin.
+</div>
+
+<div class="overlay" id="brokeOverlay" hidden>
+  <div class="dialog skintCard" id="skintCard" role="dialog" aria-labelledby="skintTitle">
+    <div class="skintBulbs" aria-hidden="true"></div>
+    <h2 id="skintTitle">SKINT! PLAY TO EARN</h2>
+    <p>Under <b id="skintCost">50</b> fun tokens and no banked spins left. Go find some, make some — play to earn and rebuild your Acid Wallet!</p>
+    <a class="skintLink skintPerp" href="https://perp-boy-backup.onrender.com/play"><b>▶ Perp Boy</b><small>Hunt daily stashed Acid Tokens on the street!</small></a>
+    <a class="skintLink skintQuiz" href="https://neon-pub-quiz.onrender.com/play"><b>▶ Neon Pub Quiz</b><small>Top 3 win banked Bonus Bandit spins!</small></a>
+    <a class="skintLink skintHub" href="/"><b>▶ Club Hub</b><small>Play Bingo, Poker, Pontoon or Roulette to rebuild your Acid Wallet</small></a>
+    <button type="button" class="btn wide ghost" id="brokeClose">Back to the cabinet</button>
+    <div class="skintBulbs" aria-hidden="true"></div>
+  </div>
+</div>
+
+<div class="overlay" id="settingsOverlay" hidden>
+  <div class="dialog">
+    <h2>⚙ Settings</h2>
+    <label class="row"><span>Sound</span><input type="checkbox" id="setSound"></label>
+    <label class="row"><span>Volume</span><input type="range" id="setVolume" min="0" max="100" step="5"></label>
+    <label class="row"><span>Tension &amp; Crowd Audio</span><input type="checkbox" id="setTension" checked></label>
+    <label class="row"><span>Fast Spin</span><input type="checkbox" id="setFast"></label>
+    <label class="row"><span>Auto-Nudge helper</span><input type="checkbox" id="setAutoNudge"></label>
+    <label class="row"><span>Compact / Screen Fit</span><input type="checkbox" id="setCompact"></label>
+    <div class="row"><span>Cabinet view</span><div class="viewChoices" id="viewChoices"><button type="button" class="btn viewChoice" data-view="classic">Clean Classic</button><button type="button" class="btn viewChoice" data-view="full">Full Board</button></div></div>
+    <p class="fine">Free fun Acid Tokens only · no cash value · no cash-out.</p>
+    <button type="button" class="btn wide" id="settingsClose">Done</button>
+  </div>
+</div>
+
+<div class="overlay" id="ownerOverlay" hidden>
+  <div class="dialog ownerDlg">
+    <div id="pinGate">
+      <h2>🔒 Owner PIN</h2>
+      <input type="password" inputmode="numeric" maxlength="8" id="pinInput" placeholder="PIN" autocomplete="off">
+      <div class="pinMsg" id="pinMsg"></div>
+      <div class="twoBtns"><button type="button" class="btn" id="pinOk">Unlock</button><button type="button" class="btn ghost" id="pinCancel">Cancel</button></div>
+    </div>
+    <div id="ownerPanel" hidden>
+      <h2>🔒 Owner Dials · On't Graft</h2>
+      <div class="presetRow" id="presetRow">
+        <button type="button" class="btn preset" data-preset="sweet">Pub Sweet Spot</button>
+        <button type="button" class="btn preset" data-preset="generous">Generous</button>
+        <button type="button" class="btn preset" data-preset="tight">Tight</button>
+      </div>
+      <label class="row"><span>Spin Cost (fun tokens)</span><input type="number" id="ownSpinCost" min="0" max="5000"></label>
+      <label class="row"><span>Hold Chance %</span><input type="number" id="ownHold" min="0" max="100"></label>
+      <label class="row"><span>Nudge Chance %</span><input type="number" id="ownNudge" min="0" max="100"></label>
+      <label class="row"><span>Trail Step Boost</span><input type="number" id="ownTrail" min="0" max="4"></label>
+      <label class="row"><span>Fragment Drop %</span><input type="number" id="ownFrag" min="0" max="100"></label>
+      <label class="row"><span>Bonus Spin Boost %</span><input type="number" id="ownBoost" min="0" max="100"></label>
+      <div class="row"><span>Fragments per Coin</span><div class="fragChoices" id="fragChoices"><button type="button" class="btn fragChoice" data-frags="4">4</button><button type="button" class="btn fragChoice" data-frags="5">5</button><button type="button" class="btn fragChoice" data-frags="6">6</button><button type="button" class="btn fragChoice" data-frags="8">8</button></div></div>
+      <div class="row"><span>Hi-Lo Range (wheel hub)</span><div class="fragChoices" id="rangeChoices"><button type="button" class="btn fragChoice rangeChoice" data-range="6">1–6 (Default)</button><button type="button" class="btn fragChoice rangeChoice" data-range="12">1–12</button></div></div>
+      <label class="row"><span id="passPrizesLab">Pass Prizes: OFF (Fun Tokens Only)</span><input type="checkbox" id="ownPassPrizes"></label>
+      <label class="row"><span>Small 2-of-a-kind wins</span><input type="checkbox" id="ownPairs"></label>
+      <div class="row"><span>Payout Feel</span><div class="fragChoices" id="feelChoices"><button type="button" class="btn fragChoice feelChoice" data-feel="tight">Tight ~85%</button><button type="button" class="btn fragChoice feelChoice" data-feel="classic">Pub Classic ~90%</button><button type="button" class="btn fragChoice feelChoice" data-feel="loose">Loose ~96%</button></div></div>
+      <div class="testRow"><button type="button" class="btn test" id="testOrb">Trigger Acid Orb</button></div>
+      <div class="testRow">
+        <button type="button" class="btn test" id="testBanked">+5 Banked Spins</button>
+        <button type="button" class="btn test" id="testTopUp">+1,000 Test Top-Up</button>
+        <button type="button" class="btn test" id="testFeature">Trigger Feature Board</button>
+        <button type="button" class="btn test" id="testFrags">Fill Fragments to one short</button>
+      </div>
+      <div class="twoBtns"><button type="button" class="btn" id="ownerSave">Save dials</button><button type="button" class="btn ghost" id="ownerClose">Close</button></div>
+      <p class="fine" id="ownerNote"></p>
+    </div>
+  </div>
+</div>
+
+<section class="skill jackpotStage" id="skillPanel" hidden role="dialog" aria-modal="true" aria-label="On't Graft Jackpot Stage">
+  <div class="stageBeam beamL" aria-hidden="true"></div>
+  <div class="stageBeam beamR" aria-hidden="true"></div>
+  <div class="stageBeam beamL2" aria-hidden="true"></div>
+  <div class="stageBeam beamR2" aria-hidden="true"></div>
+  <div class="stageFloor" aria-hidden="true"></div>
+  <div class="propBackdrop" id="propBackdrop" aria-hidden="true">
+    <figure><img src="/ont-graft/assets/prize_speedboat.jpg" alt="" decoding="async"><figcaption>SPEEDBOAT</figcaption></figure>
+    <figure><img src="/ont-graft/assets/prize_caravan.jpg" alt="" decoding="async"><figcaption>CARAVAN</figcaption></figure>
+    <figure><img src="/ont-graft/assets/prize_toaster.jpg" alt="" decoding="async"><figcaption>TOASTER</figcaption></figure>
+    <figure><img src="/ont-graft/assets/prize_cuddly_toy.jpg" alt="" decoding="async"><figcaption>CUDDLY TOY</figcaption></figure>
+    <figure><img src="/ont-graft/assets/prize_goldfish.jpg" alt="" decoding="async"><figcaption>GOLDFISH</figcaption></figure>
+    <span class="propBackdropTag">★ BIG PRIZES · COMEDY STUDIO PROPS ★</span>
+  </div>
+  <div class="prizeGlimpse" id="prizeGlimpse" aria-hidden="true">
+    <img class="prizeGlimpseImg" id="prizeGlimpseImg" alt="" decoding="async">
+    <div class="prizeGlimpseCap" id="prizeGlimpseCap"><b id="prizeGlimpseName">SPEEDBOAT ON A TRAILER</b><span>★ PROP ONLY · NOT ACTUALLY WINNABLE ★</span></div>
+  </div>
+  <div class="lottoFrame stageBoard" id="lottoFrame">
+    <div class="lottoBulbs" id="lottoBulbs" aria-hidden="true"></div>
+    <div class="stageHead">
+      <div class="stageTitle"><span class="lottoStar">★</span> ON'T GRAFT · JACKPOT STAGE <span class="lottoStar">★</span></div>
+      <div class="stageSub">TONIGHT'S BIG SELECTION</div>
+      <div class="stageReason" id="lottoTitle">JACKPOT CHANCE · LOTTO SELECTION</div>
+    </div>
+    <div class="prizeLadder lottoLenses stageTiles" id="prizeLadder" role="img" aria-label="Jackpot Chance prize selector"></div>
+    <div class="stageWin" id="stageWin" hidden aria-live="assertive"></div>
+    <div class="stagePassTeaser" id="stagePassTeaser">🔒 Top Pass Prize worth £29.99 · Win a Bonus Spin in Pub Quiz &amp; save your Acid Wallet to unlock!</div>
+    <div class="lottoFoot stageFoot">
+      <span class="lottoHint" id="lottoHint">Watch the tiles · slam SLAM STOP to lock in</span>
+      <button type="button" class="btn stop lottoStop stageBuzzer" id="skillStopBtn"><span class="buzzerTop">SLAM STOP</span><span class="buzzerSub">LOCK IN</span></button>
+      <button type="button" class="stageCollect" id="stageCollectBtn" hidden>COLLECT &amp; BACK TO CABINET</button>
+    </div>
+    <div class="stageConfetti" id="stageConfetti" aria-hidden="true"></div>
+  </div>
+  <p class="stageSmallPrint" id="stageSmallPrint">Comedy studio props only — no boats, caravans, toasters, goldfish, or cash awarded. Free fun Acid Tokens / in-app passes only.</p>
+</section>
+<script src="/ont-graft/ontGraftCore.js"></script>
+<script src="/ont-graft/app.js"></script>
+<script src="/ont-graft/cabinetDeck.js"></script>
+</body>
+</html>
