@@ -217,6 +217,12 @@ export function createHubServer(options = {}) {
     return res.json({ ok: true, config: buildEffectiveConfig(gamesPath, overridesPath) });
   });
 
+  // Shared "Pick a Prize Wheel" winner finale (local build, JS47): /prize-wheel -> /prize-wheel/
+  app.get("/prize-wheel", (req, res) => {
+    const q = req.originalUrl.includes("?") ? req.originalUrl.slice(req.originalUrl.indexOf("?")) : "";
+    res.redirect(302, "/prize-wheel/" + q);
+  });
+
   // TV route serves the same SPA with TV mode flag
   app.get("/tv", (_req, res) => {
     res.sendFile(path.join(PUBLIC_DIR, "index.html"));

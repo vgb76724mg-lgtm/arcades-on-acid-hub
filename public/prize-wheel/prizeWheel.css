@@ -1,0 +1,143 @@
+/* PICK A PRIZE WHEEL · Arcades on Acid (local build, credit: JS47) */
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden}
+body{font-family:"Arial Black","Helvetica Neue",Arial,sans-serif;color:#fff;background:#12041f;display:flex;flex-direction:column;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button{font-family:inherit;cursor:pointer}
+.pwBg{position:fixed;inset:0;z-index:-1;background:
+  radial-gradient(circle at 50% -10%,#6a1bb0 0,#2a0a4a 38%,#12041f 75%),
+  repeating-conic-gradient(from 0deg at 50% 40%,#ffffff08 0 6deg,#0000 6deg 12deg)}
+.pwTop{display:flex;align-items:center;gap:8px;padding:calc(6px + env(safe-area-inset-top)) 10px 4px;flex:0 0 auto}
+.pwBrand{font-size:15px;letter-spacing:1px;color:#ffe27a;text-shadow:0 0 8px #ff3fd0,0 2px 0 #000}
+.pwBrandAcid{color:#3fffe0;text-shadow:0 0 8px #3fffe0}
+.pwWallet{margin-left:auto;background:#0008;border:2px solid #ffd23f;border-radius:999px;padding:4px 12px;font-size:15px;color:#ffe27a}
+.pwOwnerBtn{width:34px;height:34px;border-radius:50%;border:2px solid #ffffff55;background:#0006;color:#fff9;font-size:16px}
+.pwStage{flex:1 1 auto;min-height:0;position:relative;display:flex}
+.pwView{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;padding:4px 12px calc(10px + env(safe-area-inset-bottom));gap:8px}
+.pwView[hidden]{display:none}
+
+/* Picker */
+.pwBanner{text-align:center;margin-top:2px}
+.pwBannerKicker{display:inline-block;font-size:14px;letter-spacing:2px;color:#12041f;background:linear-gradient(180deg,#ffe680,#ffb300);padding:3px 14px;border-radius:999px;box-shadow:0 0 14px #ffb300aa}
+.pwBannerTitle{margin:6px 0 2px;font-size:clamp(24px,7.2vw,40px);line-height:1.05;color:#fff;text-shadow:0 0 12px #ff3fd0,3px 3px 0 #5a0a6a,0 0 30px #ff3fd0}
+.pwWinner{font-size:16px;color:#3fffe0;min-height:1.2em;text-shadow:0 0 8px #3fffe0}
+.pwTimer{display:flex;align-items:center;gap:10px;background:#0007;border:2px solid #3fffe0;border-radius:999px;padding:3px 16px 3px 4px;position:relative}
+.pwRing{width:42px;height:42px;transform:rotate(-90deg)}
+.pwRingBg{fill:none;stroke:#ffffff22;stroke-width:5}
+.pwRingFg{fill:none;stroke:#ffd23f;stroke-width:5;stroke-linecap:round;stroke-dasharray:119.4;stroke-dashoffset:0;transition:stroke-dashoffset .1s linear}
+.pwTimerNum{position:absolute;left:4px;width:42px;text-align:center;font-size:19px;color:#fff}
+.pwTimerTxt{font-size:13px;color:#dff}
+.pwCards{flex:1;min-height:0;width:100%;max-width:980px;display:flex;flex-direction:column;gap:10px}
+.pwCard{flex:1;min-height:0;display:grid;grid-template-columns:42% 1fr;grid-template-rows:auto auto auto;align-content:center;align-items:center;column-gap:10px;text-align:left;border-radius:22px;padding:10px 14px;color:#fff;border:4px solid #ffd23f;position:relative;overflow:hidden;box-shadow:0 0 0 3px #000,0 8px 0 #0009,0 0 26px #ff3fd088;transition:transform .08s}
+.pwCard:active{transform:translateY(4px);box-shadow:0 0 0 3px #000,0 3px 0 #0009}
+.pwCardDrum{background:radial-gradient(circle at 30% 30%,#7a3a10,#3a1606 70%,#1c0a02)}
+.pwCardSpin{background:radial-gradient(circle at 30% 30%,#1d4fa8,#0a1f55 70%,#050c28);border-color:#3fffe0;box-shadow:0 0 0 3px #000,0 8px 0 #0009,0 0 26px #3fffe088}
+.pwCardArt{grid-row:1/4;display:flex;align-items:center;justify-content:center;height:100%;position:relative}
+.pwCardName{font-size:clamp(19px,5.6vw,30px);color:#ffe27a;text-shadow:2px 2px 0 #000;white-space:nowrap}
+.pwCardSpin .pwCardName{color:#b8fff4}
+.pwCardSub{font-family:Arial,sans-serif;font-weight:700;font-size:13px;color:#fff;opacity:.9;margin-top:3px}
+.pwCardGo{margin-top:8px;justify-self:start;font-size:13px;background:#ffd23f;color:#2a1200;padding:5px 12px;border-radius:999px;animation:pwPulse 1.2s ease-in-out infinite}
+.pwCardSpin .pwCardGo{background:#3fffe0;color:#03202a}
+@keyframes pwPulse{50%{transform:scale(1.06);filter:brightness(1.2)}}
+.miniDrum{position:relative;width:78%;max-width:130px;aspect-ratio:1/1.15;border-radius:18px;background:linear-gradient(90deg,#6b4a12,#f6d77a 18%,#fff1b8 30%,#b8862b 55%,#5a3a0a);padding:7px;box-shadow:0 6px 14px #000a}
+.miniDrumFace{height:100%;border-radius:12px;overflow:hidden;display:flex;flex-direction:column;background:#111}
+.miniDrumFace span{flex:1;display:flex;align-items:center;justify-content:center;font-size:15px;background:linear-gradient(180deg,#ffd98a,#f39a12);color:#3a1606;border-bottom:2px solid #0006;text-shadow:0 1px 0 #fff6}
+.miniDrumFace span:nth-child(2){flex:1.25;background:linear-gradient(180deg,#ff9a90,#d4162a);color:#fff;font-size:13px}
+.miniDrumFace span:nth-child(3){background:linear-gradient(180deg,#8cbcff,#1f55d6);color:#fff}
+.peg{position:absolute;width:8px;height:8px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff6cf,#d9a21b 60%,#6e4408)}
+.peg.p1{left:-3px;top:22%}.peg.p2{left:-3px;top:66%}.peg.p3{right:-3px;top:22%}.peg.p4{right:-3px;top:66%}
+.miniWheel{width:78%;max-width:130px;aspect-ratio:1;border-radius:50%;border:6px solid #f6d77a;box-shadow:0 6px 14px #000a,inset 0 0 0 2px #6e4408;
+  background:repeating-conic-gradient(#e0243a 0 18deg,#ffd23f 18deg 36deg,#1f55d6 36deg 54deg,#1f9a3c 54deg 72deg,#c4208f 72deg 90deg);animation:pwSpinMini 9s linear infinite}
+.miniWheel::after{content:"";position:absolute;width:22%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff6cf,#d9a21b 60%,#6e4408);left:50%;top:50%;transform:translate(-50%,-50%)}
+.miniFlap{position:absolute;top:2%;left:50%;width:12px;height:22px;margin-left:-6px;background:#fff;border-radius:3px 3px 50% 50%;box-shadow:0 2px 3px #000a;transform-origin:50% 10%;animation:pwFlap .45s ease-in-out infinite}
+@keyframes pwSpinMini{to{transform:rotate(360deg)}}
+@keyframes pwFlap{50%{transform:rotate(28deg)}}
+.pwLegal{margin:0;padding:0 34px;font-family:Arial,sans-serif;font-weight:700;font-size:11px;color:#ffffffb0;text-align:center}
+
+/* Play views */
+.pwPlayHead{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
+.pwPlayTag{font-size:18px;color:#ffe27a;text-shadow:2px 2px 0 #000}
+.pwPlayHint{font-size:14px;color:#12041f;background:#3fffe0;padding:4px 12px;border-radius:999px;animation:pwPulse 1.1s ease-in-out infinite}
+.drumWrap{flex:1;min-height:0;width:100%;display:flex;justify-content:center;touch-action:none;overflow:hidden}
+#drumSvg{height:100%;width:100%;max-width:100%;max-height:100%;display:block}
+.spinWrap{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;touch-action:none;overflow:hidden}
+#spinCanvas{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;display:block}
+.pwBigBtn{flex:0 0 auto;min-height:54px;padding:10px 26px;border-radius:16px;border:3px solid #fff3;font-size:20px;color:#2a1200;background:linear-gradient(180deg,#ffe680,#ffb300 60%,#e08a00);box-shadow:0 6px 0 #7a4500,0 0 20px #ffb30088}
+.pwBigBtn:active{transform:translateY(3px);box-shadow:0 3px 0 #7a4500}
+.pwBigBtn:disabled{opacity:.55}
+
+/* Result */
+.pwResult{justify-content:center;overflow:auto}
+.pwConfetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+.pwResultCard{position:relative;z-index:4;width:100%;max-width:520px;text-align:center;background:linear-gradient(180deg,#2c0d4aee,#12041fee);border:4px solid #ffd23f;border-radius:24px;padding:14px 14px 16px;box-shadow:0 0 40px #ff3fd0aa,0 0 0 3px #000}
+.pwResultKicker{font-size:14px;letter-spacing:2px;color:#3fffe0}
+.pwResultTitle{font-size:clamp(24px,7vw,38px);line-height:1.1;margin:6px 0;color:#ffe27a;text-shadow:0 0 14px #ffb300,3px 3px 0 #5a0a6a;animation:pwPop .5s ease-out}
+@keyframes pwPop{0%{transform:scale(.4)}70%{transform:scale(1.08)}100%{transform:scale(1)}}
+.pwResultDetail{font-family:Arial,sans-serif;font-weight:700;font-size:15px;color:#fff}
+.pwResultBal{margin-top:6px;font-size:17px;color:#b8fff4}
+.pwGift{margin-top:8px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.pwGift[hidden]{display:none}
+.pwGiftPass{font-size:18px;color:#12041f;background:linear-gradient(180deg,#b8ffd0,#3fdc7a);padding:4px 16px;border-radius:999px}
+.pwQr{background:#fff;padding:8px;border-radius:12px;border:4px solid #000;line-height:0}
+.pwQr svg{width:min(62vw,250px);height:auto;display:block}
+.pwGiftCode{font-size:16px}.pwGiftCode b{color:#ffe27a;letter-spacing:1px}
+.pwGiftUrl{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:#ffffffc0;word-break:break-all;max-width:100%}
+.pwShare{font-size:16px;width:100%;background:linear-gradient(180deg,#7dfff0,#1fd3c0 60%,#0f9e9a);color:#03202a;box-shadow:0 6px 0 #064a48,0 0 20px #3fffe088}
+.pwGiftNote{font-family:Arial,sans-serif;font-weight:700;font-size:11.5px;color:#ffffffc0}
+.pwShareMsg{min-height:1.1em;font-size:13px;color:#7cf06b}
+.pwResultBtns{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.pwBack{background:linear-gradient(180deg,#fff,#cfd6ff 60%,#8f9be0);color:#10143a;box-shadow:0 6px 0 #3a4080}
+.pwAgain{background:linear-gradient(180deg,#ffb0e8,#ff3fd0 60%,#b0108a);color:#fff;box-shadow:0 6px 0 #5a0846}
+
+/* Owner */
+.pwModal{position:fixed;inset:0;background:#000b;z-index:20;display:flex;align-items:center;justify-content:center;padding:12px}
+.pwModal[hidden]{display:none}
+.pwModalCard{position:relative;width:100%;max-width:440px;max-height:92vh;overflow:auto;background:#1c0830;border:3px solid #ffd23f;border-radius:18px;padding:16px}
+.pwModalCard h2{margin:0 0 10px;font-size:18px;color:#ffe27a}
+.pwModalCard h3{margin:14px 0 4px;font-size:14px;color:#3fffe0}
+.pwModalCard label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0;font-family:Arial,sans-serif;font-weight:700;font-size:14px}
+.pwModalCard input[type=number],.pwModalCard select,.pwModalCard input[type=password]{width:120px;font-size:16px;padding:6px;border-radius:8px;border:2px solid #3fffe0;background:#fff;color:#111}
+.pwSmall{font-family:Arial,sans-serif;font-size:12px;opacity:.8;margin:0 0 4px}
+.pwClose{position:absolute;right:8px;top:8px;width:34px;height:34px;border-radius:50%;border:2px solid #fff6;background:#0006;color:#fff}
+.pwErr{color:#ffb3c7;font-size:13px;margin-top:6px}
+#ownerGate{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bfHapticHost{position:fixed;left:-9999px;top:0;width:1px;height:1px;overflow:hidden;opacity:0}
+.pwMark{position:fixed;right:8px;bottom:4px;font-family:Georgia,"Times New Roman",serif;font-size:12px;color:#fff3d6;opacity:.45;pointer-events:none;z-index:5}
+body.pwEmbed .pwMark{opacity:.35}
+
+/* TV / landscape */
+@media (min-width:760px) and (orientation:landscape), (min-width:1000px){
+  .pwCards{flex-direction:row;gap:22px;padding:6px 10px}
+  .pwCard{grid-template-columns:1fr;grid-template-rows:1fr auto auto auto;text-align:center;justify-items:center;padding:16px}
+  .pwCardArt{grid-row:auto;width:100%}
+  .miniDrum,.miniWheel{max-width:230px;width:55%}
+  .miniDrumFace span{font-size:26px}.miniDrumFace span:nth-child(2){font-size:22px}
+  .pwCardName{white-space:normal;font-size:36px}
+  .pwCardSub{font-size:17px}
+  .pwCardGo{justify-self:center;font-size:17px}
+  .pwBannerTitle{font-size:46px}
+  #viewDrum{display:grid;grid-template-columns:1fr 260px;grid-template-rows:auto 1fr;column-gap:20px}
+  #viewDrum[hidden],#viewSpin[hidden]{display:none}
+  #viewDrum .pwPlayHead{grid-column:1/3}
+  #viewDrum .drumWrap{grid-column:1;grid-row:2;min-width:0;height:100%}
+  #viewDrum .pwBigBtn{grid-column:2;grid-row:2;align-self:center}
+  #viewSpin{display:grid;grid-template-columns:1fr 260px;grid-template-rows:auto 1fr;column-gap:20px}
+  #viewSpin .pwPlayHead{grid-column:1/3}
+  #viewSpin .spinWrap{grid-column:1;grid-row:2;min-width:0;height:100%}
+  #viewSpin .pwBigBtn{grid-column:2;grid-row:2;align-self:center}
+  .pwQr svg{width:230px}
+}
+
+/* keep stage children from growing past the screen */
+.pwStage{overflow:hidden}
+.drumWrap,.spinWrap{min-width:0;min-height:0}
+@media (min-width:760px) and (orientation:landscape), (min-width:1000px){
+  #viewDrum,#viewSpin{grid-template-rows:auto minmax(0,1fr)}
+}
+
+.pwGiftFwd { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 10px 0 8px; }
+.pwFwdBtn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 11px 10px; border-radius: 12px; font-weight: 900; font-size: 13px; letter-spacing: 0.4px; text-decoration: none; color: #fff; border: 1px solid rgba(255,255,255,0.22); box-shadow: 0 4px 12px rgba(0,0,0,0.35); transition: transform .12s ease; }
+.pwFwdBtn:active { transform: translateY(1px) scale(0.98); }
+.pwFwdSms { background: linear-gradient(180deg, #34d399, #059669); color: #052e16; border-color: #6ee7b7; }
+.pwFwdWa { background: linear-gradient(180deg, #25d366, #128c7e); color: #042f1e; border-color: #86efac; }
+.pwFwdX { background: linear-gradient(180deg, #27272a, #09090b); color: #fafafa; border-color: #52525b; }
+.pwFwdFb { background: linear-gradient(180deg, #3b82f6, #1d4ed8); color: #eff6ff; border-color: #93c5fd; }
