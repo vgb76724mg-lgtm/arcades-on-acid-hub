@@ -110,8 +110,8 @@
     v: 1,
     preset: "sweet",
     spinCost: 50,
-    holdChance: 35,
-    nudgeChance: 30,
+    holdChance: 30,         // OLL-424 Classic pub ratio preset default
+    nudgeChance: 25,
     trailBoost: 0,
     fragmentDrop: 8,
     bonusSpinBoost: 25,
@@ -121,7 +121,10 @@
     payoutFeel: "classic",  // Tight ~85% / Pub Classic ~90% / Loose ~96%
     repeatChanceEnabled: false,
     hiLoRange: 6,           // Top Glass wheel hub Hi-Lo / Dice range: 6 (default) or 12 (owner PIN switch)
-    passPrizesEnabled: false // OFF = fun tokens only on the selector lenses; ON = show Free Pass prize values
+    passPrizesEnabled: false, // OFF = fun tokens only on the selector lenses; ON = show Free Pass prize values
+    // OLL-424 bolt-on: pub-bandit ratio preset (Tight Pub / Classic / Party) + strictly private Pass Prize Pool hopper
+    ratioPreset: "classic",
+    prizePool: { day: 0, weekend: 0, vip: 0 }
   };
   var FRAG_CHOICES = [4, 5, 6, 8];
   // Small 2-of-a-kind pays (left reel + middle reel match, right reel different), before preset scaling.
@@ -139,6 +142,31 @@
     generous: { label: "Generous",       payScale: 1.5,  holdChance: 50, nudgeChance: 45, fragmentDrop: 28, jackpot: 1500 },
     tight:    { label: "Tight",          payScale: 0.7,  holdChance: 22, nudgeChance: 18, fragmentDrop: 10, jackpot: 750 }
   };
+  // ---------- OLL-424: pub-bandit ratio presets (playbook 25 Dec 2026) ----------
+  // 20-panel Big Wheel weights out of 1,000, in bigWheel.js PANELS index order.
+  var BIG_WHEEL_PANEL_IDS = ["50", "cashin300", "spins2", "100", "day", "mystery", "200", "super350", "shield", "mega500",
+    "lottery8000", "jackpot1000", "weekend", "spins3", "luckydip175", "nugget400", "vip", "again", "pubtab125", "double"];
+  var BIG_WHEEL_PANEL_VALUE = [50, 300, 75, 100, 300, 150, 200, 350, 150, 500, 8000, 1000, 450, 100, 175, 400, 600, 100, 125, 200];
+  var RATIO_PRESETS = {
+    tightPub: { label: "Tight Pub", holdChance: 22, nudgeChance: 18, trailAdvancePct: 8,  boardRollCap: 4, gateBonus: 500,
+      wheel: [175, 40, 70, 145, 18, 50, 90, 24, 50, 10, 1, 6, 8, 40, 85, 16, 3, 35, 120, 14] },
+    classic:  { label: "Classic",   holdChance: 30, nudgeChance: 25, trailAdvancePct: 12, boardRollCap: 5, gateBonus: 1000,
+      wheel: [150, 45, 70, 130, 25, 55, 90, 30, 50, 15, 3, 10, 12, 45, 80, 22, 6, 35, 105, 22] },
+    party:    { label: "Party",     holdChance: 40, nudgeChance: 35, trailAdvancePct: 18, boardRollCap: 6, gateBonus: 1500,
+      wheel: [120, 55, 70, 110, 40, 60, 85, 40, 50, 25, 8, 18, 22, 50, 70, 30, 12, 35, 80, 20] }
+  };
+  function ratioPresetOf(o) { var id = o && o.ratioPreset; return RATIO_PRESETS[id] ? id : "classic"; }
+  function bigWheelWeights(presetId) { return (RATIO_PRESETS[presetId] || RATIO_PRESETS.classic).wheel.slice(); }
+  // Weighted pick of the 20-panel Big Wheel. rng() -> [0,1). Returns panel index 0..19.
+  function pickBigWheelPanel(presetId, rng) {
+    var w = bigWheelWeights(presetId), total = 0, i;
+    for (i = 0; i < w.length; i++) total += w[i];
+    var x = ((rng || Math.random)()) * total;
+    for (i = 0; i < w.length; i++) { if (x < w[i]) return i; x -= w[i]; }
+    return w.length - 1;
+  }
+  var POOL_TIERS = ["day", "weekend", "vip"];
+
   var DEFAULT_SETTINGS = { sound: true, volume: 0.7, fastSpin: false, autoNudge: false, compact: false, useBanked: true };
 
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
@@ -211,6 +239,9 @@
         if (!PAYOUT_FEELS[d.payoutFeel]) d.payoutFeel = "classic";
         d.hiLoRange = Math.floor(Number(d.hiLoRange)) === 12 ? 12 : 6;
         d.passPrizesEnabled = d.passPrizesEnabled === true;
+        if (!RATIO_PRESETS[d.ratioPreset]) d.ratioPreset = "classic";
+        var pp = d.prizePool && typeof d.prizePool === "object" ? d.prizePool : {};
+        d.prizePool = { day: clampInt(pp.day, 0, 9999, 0), weekend: clampInt(pp.weekend, 0, 9999, 0), vip: clampInt(pp.vip, 0, 9999, 0) };
         if (!PRESETS[d.preset]) d.preset = "custom";
         return d;
       },
@@ -222,6 +253,22 @@
         return this.saveOwner(o);
       },
       resetOwner: function () { try { ls.removeItem(OWNER_KEY); } catch (e) {} return this.loadOwner(); },
+      applyRatioPreset: function (id) {
+        if (!RATIO_PRESETS[id]) return this.loadOwner();
+        var o = this.loadOwner(), p = RATIO_PRESETS[id];
+        o.ratioPreset = id; o.holdChance = p.holdChance; o.nudgeChance = p.nudgeChance;
+        return this.saveOwner(o);
+      },
+      ratioConfig: function () { var id = ratioPresetOf(this.loadOwner()); var p = RATIO_PRESETS[id]; return { id: id, label: p.label, holdChance: p.holdChance, nudgeChance: p.nudgeChance, trailAdvancePct: p.trailAdvancePct, boardRollCap: p.boardRollCap, gateBonus: p.gateBonus, wheel: p.wheel.slice() }; },
+      // Private hopper: takes one pass of a tier if stock remains. Returns true when a pass was taken.
+      takePoolPass: function (tier) {
+        if (POOL_TIERS.indexOf(tier) < 0) return false;
+        var o = this.loadOwner();
+        if (!(o.prizePool[tier] > 0)) return false;
+        o.prizePool[tier] -= 1;
+        this.saveOwner(o);
+        return true;
+      },
       loadSettings: function () { var s = lsGet(SETTINGS_KEY) || {}; return Object.assign(clone(DEFAULT_SETTINGS), s); },
       saveSettings: function (s) { lsSet(SETTINGS_KEY, s); },
       hintSeen: function () { return lsGet(HINT_KEY) === true; },
@@ -321,7 +368,11 @@
     }
     function owner() { return wallet.loadOwner(); }
     function feelScale() { var f = PAYOUT_FEELS[owner().payoutFeel] || PAYOUT_FEELS.classic; return f.scale; }
-    function trailAdvancePct() { var id = owner().payoutFeel; return id === "loose" ? 26.3 : id === "tight" ? 22.9 : 25; }
+    function trailAdvancePct() {
+      // OLL-424: Classic pub default tightens Level 2 entry to about 1 in 38 spins.
+      var base = RATIO_PRESETS[ratioPresetOf(owner())].trailAdvancePct;
+      var id = owner().payoutFeel; return id === "loose" ? base * 1.06 : id === "tight" ? base * 0.92 : base;
+    }
     function repeatChancePct() { var id = owner().payoutFeel; return id === "loose" ? 18 : id === "tight" ? 16 : 30; }
     function boosted(o, pct, mode) { return mode === "banked" || mode === "coin" ? Math.min(100, pct + o.bonusSpinBoost) : pct; }
 
@@ -888,6 +939,10 @@
     }
     // Door 2: filling the Coin Fragment wheel opens the same Final Intermittent Jackpot Chance Selector.
     function maybeCoinDoor(events) {
+      // OLL-424: a completed Coin wheel still forges its Bonus Coin (free spin), but no longer jumps straight onto the
+      // Big Wheel. The Level 3 Big Wheel is reached only by a dice roll onto WHEEL GATE on the Level 2 board.
+      if (g.coinDoor) { g.coinDoor = 0; if (events) events.push({ type: "coinForgedDoor" }); }
+      return false;
       if (!g.coinDoor || g.orb || g.repeat) return false;
       if (g.phase !== "idle") return false;
       g.coinDoor--;
@@ -946,7 +1001,12 @@
           // OLL-422: Owner Acid Wallet (Gav) unlocks Pass Prizes.
           try { var AW = typeof window !== "undefined" ? window.AcidWallet : null; if (AW && AW.isPassPrizesUnlocked && AW.isPassPrizesUnlocked()) pon = true; } catch (eAw) {}
           amt = tier.amount; g.feature.bank = bank0 + amt;
-          if (pon) passAwarded = tier.passName; else passLocked = true;
+          if (pon) {
+            // OLL-424: strictly private Pass Prize Pool hopper. Stock > 0 -> award the pass and take one from the hopper.
+            // Stock 0 -> fun Acid Token bonus only, with exactly the same player-facing result as a locked pass (nothing disclosed).
+            var tierKey = tier.pass || (/VIP/i.test(tier.passName || "") ? "vip" : /WEEKEND/i.test(tier.passName || "") ? "weekend" : "day");
+            if (wallet.takePoolPass(tierKey)) passAwarded = tier.passName; else passLocked = true;
+          } else passLocked = true;
         }
         else { amt = tier.amount; g.feature.bank = bank0 + amt; }
       } else if (tier.kind === "spins") { spinsWon = tier.spins || 3; g.feature.spinsWon += spinsWon; }
@@ -1094,6 +1154,8 @@
     TRAIL_MAX: TRAIL_MAX, STEP4: STEP4, EXCHANGE_STEP: EXCHANGE_STEP, ORB_WEDGES: ORB_WEDGES, STEP4_WEDGES: STEP4_WEDGES,
     SKILL_TIERS: SKILL_TIERS_PUBLIC, JACKPOT_FLASH_CHANCE: { normal: 0.34, boost: 0.62 }, nextSelectorFlash: nextSelectorFlash, selectorDwell: selectorDwell, selectorDwellFor: selectorDwellFor, pickJackpotChanceOutcome: pickJackpotChanceOutcome, walletBand: walletBand, WALLET_BANDS: WALLET_BANDS,
     HILO_LADDER: HILO_LADDER, PAYOUT_FEELS: PAYOUT_FEELS, DEFAULT_OWNER: DEFAULT_OWNER, PRESETS: PRESETS, FRAG_CHOICES: FRAG_CHOICES, PAIR_PAYS: PAIR_PAYS, DEFAULT_SETTINGS: DEFAULT_SETTINGS, REFILL_TOKENS: REFILL_TOKENS,
+    RATIO_PRESETS: RATIO_PRESETS, BIG_WHEEL_PANEL_IDS: BIG_WHEEL_PANEL_IDS, BIG_WHEEL_PANEL_VALUE: BIG_WHEEL_PANEL_VALUE,
+    bigWheelWeights: bigWheelWeights, pickBigWheelPanel: pickBigWheelPanel, ratioPresetOf: ratioPresetOf,
     memoryStorage: memoryStorage, createWallet: createWallet, createGame: createGame,
     evaluate: evaluate, nudgeWins: nudgeWins, stopAt: stopAt, window3: window3, lineOf: lineOf, safeReturnTo: safeReturnTo
   };

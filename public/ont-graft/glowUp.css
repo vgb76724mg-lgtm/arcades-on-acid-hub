@@ -1,0 +1,327 @@
+/* ===== OLL-426: Real UK pub-cabinet visual glow-up + bold backlit Level 2 feature board (25 Dec 2026, JS47) =====
+   Pure visual layer. No gameplay, tile order or logic changes. */
+
+/* ---------- 1. Glossy protective glass front (pointer-events: none) ---------- */
+.guGlass {
+  position: absolute; inset: 0; z-index: 30; pointer-events: none !important;
+  border-radius: inherit; overflow: hidden;
+  background:
+    linear-gradient(118deg,
+      rgba(255,255,255,0) 0%, rgba(255,255,255,0) 7%,
+      rgba(255,250,238,.16) 12%, rgba(255,255,255,.05) 17%, rgba(255,255,255,0) 23%,
+      rgba(255,255,255,0) 58%,
+      rgba(255,244,220,.07) 64%, rgba(255,255,255,.02) 68%, rgba(255,255,255,0) 73%,
+      rgba(255,255,255,0) 100%),
+    linear-gradient(180deg, rgba(255,255,255,.07) 0%, rgba(255,255,255,0) 14%);
+  box-shadow:
+    inset 2px 2px 0 rgba(255,255,255,.16),
+    inset 5px 6px 14px rgba(0,0,0,.38),
+    inset -2px -3px 8px rgba(255,255,255,.05),
+    inset 0 0 0 1px rgba(255,255,255,.07);
+}
+body.banditFit #reelHeader { position: relative; }
+body.banditFit #reelHeader::after { opacity: .35; }
+/* board stays position:absolute (banditFix) */
+body.banditFit.showGlass #reelHeader .guGlass { display: none; }
+
+/* ---------- 1b. Riveted brushed-metal reel bezels ---------- */
+body.banditFit #banditStage .reelDeck .reels, body.banditFit.classic #banditStage .reelDeck .reels {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,0) 12%),
+    radial-gradient(circle at 18% 22%, rgba(120,170,255,.16) 0 9%, rgba(0,0,0,0) 10%),
+    radial-gradient(circle at 62% 70%, rgba(120,170,255,.12) 0 11%, rgba(0,0,0,0) 12%),
+    repeating-linear-gradient(118deg, rgba(255,255,255,.04) 0 3px, rgba(0,0,0,0) 3px 11px),
+    linear-gradient(180deg, #1d3f9e 0%, #142c78 45%, #0c1d55 100%) !important;
+  box-shadow: 0 0 0 2px #8d929a, 0 0 0 4px #2a2c31, 0 0 0 5px #c9a24a, inset 0 0 18px rgba(0,0,0,.6), 0 5px 12px rgba(0,0,0,.65) !important;
+}
+body.banditFit #banditStage .reel, body.banditFit.classic #banditStage .reel {
+  border-radius: 5px !important;
+  box-shadow:
+    inset 0 0 0 3px #1a1b1f,
+    inset 0 0 0 6px #9aa0a8,
+    inset 0 0 0 7px #3a3d44,
+    inset 7px 0 9px rgba(20,10,0,.45), inset -7px 0 9px rgba(20,10,0,.45),
+    inset 0 10px 12px rgba(0,0,0,.55), inset 0 -10px 12px rgba(0,0,0,.55),
+    0 0 0 1.5px #0a0a0c, 0 0 0 3px #b8bdc4, 0 0 0 4px #4a4d54, 0 3px 7px rgba(0,0,0,.75) !important;
+}
+/* corner rivets on the brushed-metal bezel (replaces the gold stud rows) */
+body.banditFit #banditStage .reel::before {
+  background:
+    radial-gradient(circle at 4px 4px, #ffffff 0 0.8px, #d6dade 1px 1.8px, #6c7178 2.4px, #1c1d20 3px, rgba(0,0,0,0) 3.4px),
+    radial-gradient(circle at calc(100% - 4px) 4px, #ffffff 0 0.8px, #d6dade 1px 1.8px, #6c7178 2.4px, #1c1d20 3px, rgba(0,0,0,0) 3.4px),
+    radial-gradient(circle at 4px calc(100% - 4px), #ffffff 0 0.8px, #d6dade 1px 1.8px, #6c7178 2.4px, #1c1d20 3px, rgba(0,0,0,0) 3.4px),
+    radial-gradient(circle at calc(100% - 4px) calc(100% - 4px), #ffffff 0 0.8px, #d6dade 1px 1.8px, #6c7178 2.4px, #1c1d20 3px, rgba(0,0,0,0) 3.4px),
+    linear-gradient(180deg, rgba(255,255,255,.35), rgba(255,255,255,0) 8%, rgba(0,0,0,0) 92%, rgba(0,0,0,.45)),
+    repeating-linear-gradient(90deg, rgba(255,255,255,.10) 0 1px, rgba(0,0,0,.08) 1px 3px) !important;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  box-shadow: inset 0 0 0 6px rgba(0,0,0,0);
+}
+/* recessed well + curved drum shading stays, a touch deeper at the slot edges */
+body.banditFit #banditStage .reel::after {
+  background:
+    linear-gradient(90deg, rgba(0,0,0,.42) 0%, rgba(0,0,0,.10) 9%, rgba(255,255,255,0) 24%, rgba(255,255,255,.22) 48%, rgba(255,255,255,.04) 58%, rgba(0,0,0,0) 76%, rgba(0,0,0,.12) 90%, rgba(0,0,0,.44) 100%),
+    linear-gradient(180deg, rgba(4,2,0,.96) 0%, rgba(10,5,0,.74) 8%, rgba(24,10,0,.30) 20%, rgba(30,14,0,.06) 30%, rgba(255,250,220,.10) 42%, rgba(255,252,230,.16) 50%, rgba(255,250,220,.10) 58%, rgba(30,14,0,.06) 70%, rgba(24,10,0,.32) 80%, rgba(10,5,0,.76) 92%, rgba(4,2,0,.96) 100%) !important;
+}
+/* crisp glowing red payline glass bar */
+body.banditFit #banditStage .payline {
+  height: 3px !important;
+  border-top: 0 !important;
+  background: linear-gradient(180deg, #ff8a80 0%, #ff1a1a 40%, #c0000a 100%) !important;
+  box-shadow: 0 0 4px 1px rgba(255,40,30,.95), 0 0 10px 2px rgba(255,30,20,.55), inset 0 1px 0 rgba(255,255,255,.65) !important;
+  border-radius: 2px;
+}
+
+/* ---------- 2. Level 1 Feature Trail pips = recessed round bulbs ---------- */
+body.banditFit #banditStrip .bsTrail i {
+  border-radius: 50% !important;
+  background: radial-gradient(circle at 38% 32%, #4a3a2a 0%, #2a1c12 45%, #140c08 100%) !important;
+  color: #7a6244 !important;
+  border: 1px solid #0a0604 !important;
+  box-shadow: inset 0 1px 2px rgba(0,0,0,.9), inset 0 -1px 0 rgba(255,220,160,.12), 0 0 0 1px #5a4320 !important;
+  text-shadow: none !important;
+}
+body.banditFit #banditStrip .bsTrail i.on {
+  background: radial-gradient(circle at 40% 34%, #ffffff 0%, #fff3b0 22%, #ffc63a 55%, #e08a08 100%) !important;
+  color: #3a1e02 !important;
+  border-color: #fff0b0 !important;
+  box-shadow: inset 0 0 3px #fff, 0 0 6px 2px rgba(255,200,70,.95), 0 0 14px 4px rgba(255,170,40,.55) !important;
+}
+body.banditFit #banditStrip .bsFrags i {
+  background: radial-gradient(circle at 38% 32%, #4a3a2a, #1a100a 70%) !important;
+  box-shadow: inset 0 1px 2px rgba(0,0,0,.9) !important;
+}
+body.banditFit #banditStrip .bsFrags i.on {
+  background: radial-gradient(circle at 38% 32%, #fffbe0, #f0b830 55%, #9a6208) !important;
+  box-shadow: 0 0 5px 1px rgba(255,200,70,.9) !important;
+}
+
+/* ---------- 2b. Level 2 bold backlit pub-glass feature board ---------- */
+body.banditFit #banditStage .loopGrid.gbGarden { background: #0c0618 !important; }
+body.banditFit #banditStage .loopGrid.gbGarden .gpSlab { transition: opacity .18s, filter .18s; }
+
+/* labels: light printed lettering that reads on tinted glass */
+body.banditFit #banditStage .loopGrid.gbGarden .gpLab .aLab,
+body.banditFit #banditStage .loopGrid.gbGarden .gpLab.bfHere .aLab,
+body.banditFit #banditStage .loopGrid.gbGarden .gpLab.here .aLab {
+  color: #fff4dc !important;
+  text-shadow: 0 1px 1px rgba(0,0,0,.95), 0 0 3px rgba(0,0,0,.8) !important;
+}
+body.banditFit #banditStage .loopGrid.gbGarden .gpLab .gpDelta,
+body.banditFit #banditStage .loopGrid.gbGarden .gp-rumbled .gpDelta,
+body.banditFit #banditStage .loopGrid.gbGarden .gp-round .gpDelta,
+body.banditFit #banditStage .loopGrid.gbGarden .gp-speeding .gpDelta,
+body.banditFit #banditStage .loopGrid.gbGarden .gp-maint .gpDelta,
+body.banditFit #banditStage .loopGrid.gbGarden .gp-wrong .gpDelta,
+body.banditFit #banditStage .loopGrid.gbGarden .gp-foreman .gpDelta {
+  color: #ffe08a !important;
+  text-shadow: 0 1px 1px rgba(0,0,0,.95) !important;
+}
+body.banditFit #banditStage .loopGrid.gbGarden .gp-gate .aLab,
+body.banditFit #banditStage .loopGrid.gbGarden .gp-start .aLab { color: #fff6cc !important; }
+body.banditFit #banditStage .loopGrid.gbGarden .gpLab .gpIco { filter: drop-shadow(0 1px 1px rgba(0,0,0,.85)) saturate(1.1); }
+
+/* unlit = dim tinted glass; visited trail = gently warmed; current step = blazing filament */
+body.banditFit #banditStage .loopGrid.gbGarden .gpSlab { opacity: .62 !important; filter: saturate(.8) brightness(.82); }
+body.banditFit #banditStage .loopGrid.gbGarden .gpSlab.gpTrail { opacity: .86 !important; filter: saturate(1.05) brightness(1.02); }
+body.banditFit #banditStage .loopGrid.gbGarden .gpSlab.gpHere {
+  opacity: 1 !important;
+  filter: brightness(1.45) saturate(1.25) url(#gpGlow) !important;
+  stroke: #fff6c8 !important; stroke-width: 1.6;
+}
+body.banditFit #banditStage .loopGrid.gbGarden .gpSlab-gate { opacity: .9 !important; filter: brightness(1.05) saturate(1.1); }
+body.banditFit #banditStage .loopGrid.gbGarden .gpSlab.gpForemanWarn { stroke: #ff3b1f !important; stroke-width: 3px; opacity: 1 !important; filter: brightness(1.25) !important; }
+body.banditFit #banditStage .loopGrid.gbGarden .gpMortar { stroke: #05030a !important; stroke-width: 2.2 !important; opacity: .95 !important; }
+/* dark chrome kerb instead of garden stone */
+body.banditFit #banditStage .loopGrid.gbGarden .gpKerbEdge { stroke: #050308 !important; }
+
+/* lit current-step label pops */
+body.banditFit #banditStage .loopGrid.gbGarden .gpLab.bfHere .aLab,
+body.banditFit #banditStage .loopGrid.gbGarden .gpLab.here .aLab { color: #2a1200 !important; text-shadow: 0 0 4px rgba(255,250,220,.9), 0 1px 0 rgba(255,255,255,.5) !important; }
+body.banditFit #banditStage .loopGrid.gbGarden .gpLab.bfHere .gpDelta,
+body.banditFit #banditStage .loopGrid.gbGarden .gpLab.here .gpDelta { color: #3a1600 !important; text-shadow: 0 0 3px rgba(255,250,220,.9) !important; }
+
+/* ---------- 3. Strict dark-until-legal button deck ---------- */
+body.banditFit .controls.buttonDeck, body.banditFit #controls {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.26), rgba(255,255,255,0) 9%),
+    repeating-linear-gradient(90deg, rgba(255,255,255,.05) 0 1px, rgba(0,0,0,.07) 1px 3px),
+    linear-gradient(180deg, #6a6e76 0%, #43464d 16%, #2a2c31 58%, #17181b 100%) !important;
+  border-top: 3px solid #d4d8de !important;
+  box-shadow: inset 0 1px 0 #f4f6f8, inset 0 -6px 12px rgba(0,0,0,.65), 0 -3px 0 #6e4a10, 0 6px 14px rgba(0,0,0,.6) !important;
+}
+body.banditFit .controls .deckScrew { width: 9px !important; height: 9px !important;
+  background: radial-gradient(circle at 35% 30%, #ffffff, #b8bdc4 45%, #5a5e66 75%, #23252a) !important;
+  box-shadow: 0 1px 1px #000, inset 0 0 0 1px rgba(0,0,0,.35) !important; }
+body.banditFit .controls .btn {
+  border-radius: 9px !important;
+  border: 2px solid #07070a !important;
+  box-shadow: inset 0 2px 5px rgba(0,0,0,.75), inset 0 -1px 0 rgba(255,255,255,.08), 0 0 0 1.5px #7a7f88, 0 3px 0 #050506 !important;
+}
+/* unlit: dim translucent dark plastic cap */
+body.banditFit .controls .btn.bfDim, body.banditFit .controls .btn:disabled {
+  filter: none !important; opacity: 1 !important;
+  background: linear-gradient(180deg, #23242a 0%, #16171b 55%, #0e0f12 100%) !important;
+  color: #4c4e56 !important;
+  text-shadow: 0 1px 0 rgba(0,0,0,.8) !important;
+  box-shadow: inset 0 3px 6px rgba(0,0,0,.85), inset 0 -1px 0 rgba(255,255,255,.05), 0 0 0 1.5px #3a3d44, 0 2px 0 #050506 !important;
+  animation: none !important;
+}
+body.banditFit .controls .btn.bfDim .mfMain, body.banditFit .controls .btn:disabled .mfMain,
+body.banditFit .controls .btn.bfDim .startWord, body.banditFit .controls .btn.bfDim .spinSub { color: #4c4e56 !important; }
+/* lit: bright backlit bulb glow from underneath */
+body.banditFit .controls .btn.bfLit:not(:disabled) {
+  filter: none !important; opacity: 1 !important;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.6), inset 0 -6px 10px rgba(0,0,0,.25), 0 0 0 1.5px #e8ecf2, 0 3px 0 #050506, 0 0 14px 3px rgba(255,220,120,.55) !important;
+}
+body.banditFit .controls .btn.collect.bfLit:not(:disabled) {
+  background: radial-gradient(120% 100% at 50% 20%, #e6ffe0 0%, #4cf06a 42%, #16a832 78%, #0a6a1c 100%) !important;
+  color: #03240a !important; text-shadow: 0 1px 0 rgba(255,255,255,.45) !important;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.7), 0 0 0 1.5px #d8ffd8, 0 3px 0 #050506, 0 0 16px 4px rgba(70,255,110,.8) !important;
+}
+body.banditFit .controls .btn.exchange.bfLit:not(:disabled), body.banditFit .controls .btn.deckExchange.bfLit:not(:disabled) {
+  background: radial-gradient(120% 100% at 50% 20%, #fffbe0 0%, #ffd24a 42%, #f09a10 78%, #a85a04 100%) !important;
+  color: #2e1600 !important; text-shadow: 0 1px 0 rgba(255,255,255,.45) !important;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.7), 0 0 0 1.5px #fff0b0, 0 3px 0 #050506, 0 0 16px 4px rgba(255,190,50,.85) !important;
+}
+body.banditFit .controls .btn.cancel.bfLit:not(:disabled) {
+  background: radial-gradient(120% 100% at 50% 20%, #f0e8ff 0%, #a98ae6 45%, #5a3a9a 100%) !important;
+  color: #fff !important;
+}
+body.banditFit .controls .btn.spin.bfLit:not(:disabled) {
+  background: radial-gradient(120% 100% at 50% 18%, #ffd0c8 0%, #ff4a3a 40%, #d0101a 75%, #7a0610 100%) !important;
+  color: #fff !important; text-shadow: 0 1px 2px rgba(60,0,0,.8) !important;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.6), 0 0 0 1.5px #ffd0c8, 0 3px 0 #050506, 0 0 16px 4px rgba(255,60,40,.8) !important;
+}
+body.banditFit .controls .btn.hold.bfLit:not(:disabled), body.banditFit .controls .btn.hold.bfHoldLit {
+  background: radial-gradient(120% 100% at 50% 18%, #fff8d0 0%, #ffc23a 45%, #e0860a 100%) !important;
+  color: #2e1600 !important;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.7), 0 0 0 1.5px #fff0b0, 0 3px 0 #050506, 0 0 14px 3px rgba(255,180,40,.85) !important;
+}
+body.banditFit .controls .btn.bfLit.bfPulse { animation: guBtnPulse .7s ease-in-out infinite alternate !important; }
+@keyframes guBtnPulse { from { filter: brightness(1); } to { filter: brightness(1.22); } }
+/* idle attract chase: warm bulbs sweep across the dark caps */
+body.banditFit .controls .btn.bfChase {
+  filter: none !important;
+  background: radial-gradient(120% 100% at 50% 25%, #fffbe0, #ffd870 50%, #c88a18 100%) !important;
+  color: #2e1600 !important;
+  box-shadow: 0 0 14px 3px rgba(255,220,120,.9), 0 0 0 1.5px #fff0b0 !important;
+}
+body.banditFit .controls .btn.bfChaseTail { filter: none !important; background: linear-gradient(180deg, #6a5220, #3a2c10) !important; color: #e8c878 !important; }
+
+/* ---------- 4. Live centre-board die ---------- */
+body.banditFit #banditStage .loopGrid .bfDieNum .gbFace {
+  display: grid !important; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr);
+  width: 58% !important; aspect-ratio: 1; gap: 7%; padding: 9%;
+  border-radius: 16% !important;
+  background:
+    radial-gradient(circle at 32% 26%, #ffffff 0%, #fff6e6 30%, #f1dcc0 62%, #c9a98a 100%) !important;
+  border: 1.5px solid #fff8ec;
+  box-shadow:
+    inset -3px -4px 6px rgba(120,60,20,.35), inset 3px 3px 4px rgba(255,255,255,.9),
+    3px 4px 0 #8a1a14, 5px 7px 0 #4a0a08,
+    0 0 14px 3px rgba(255,90,60,.55), 0 0 26px 6px rgba(255,160,60,.25) !important;
+  transform: rotate(-6deg);
+}
+body.banditFit #banditStage .loopGrid .bfDieNum .gbFace i { border-radius: 50%; background: transparent; }
+body.banditFit #banditStage .loopGrid .bfDieNum .gbFace i.p {
+  background: radial-gradient(circle at 38% 32%, #ff6a5a 0%, #d8141a 45%, #6a0408 100%) !important;
+  box-shadow: inset 0 1px 2px rgba(0,0,0,.7), 0 1px 0 rgba(255,255,255,.6) !important;
+}
+body.banditFit #banditStage .loopGrid .bfDieNum .gbDieN { display: none !important; }
+body.banditFit #banditStage .loopGrid .bfDieNum .gbQ {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 56%; aspect-ratio: 1; border-radius: 16%;
+  background: radial-gradient(circle at 32% 26%, #ffffff, #fff4e2 35%, #e8d0b4 70%, #b89878) !important;
+  color: #b0101a !important; text-shadow: 0 1px 0 #fff !important;
+  box-shadow: inset -3px -4px 6px rgba(120,60,20,.35), 3px 4px 0 #8a1a14, 5px 7px 0 #4a0a08, 0 0 14px 3px rgba(255,120,60,.45) !important;
+  transform: rotate(-6deg);
+  font-size: .8em !important;
+}
+body.banditFit #banditStage .loopGrid .bfDieNum.guRolling .gbFace,
+body.banditFit #banditStage .loopGrid .bfDieNum.guRolling .gbQ { animation: guDieTumble .16s linear infinite; }
+@keyframes guDieTumble {
+  0% { transform: rotate(-18deg) scale(.92) skewX(6deg); }
+  50% { transform: rotate(14deg) scale(1.04) skewX(-6deg); }
+  100% { transform: rotate(-18deg) scale(.92) skewX(6deg); }
+}
+body.banditFit #banditStage .loopGrid .bfDieNum.guLanded .gbFace { animation: guDieLand .32s cubic-bezier(.2,1.6,.4,1); }
+@keyframes guDieLand { 0% { transform: rotate(10deg) scale(1.18); } 100% { transform: rotate(-6deg) scale(1); } }
+.guDieStatus {
+  position: absolute; left: 3px; right: 3px; bottom: 3px; z-index: 7; pointer-events: none;
+  text-align: center; white-space: nowrap; overflow: hidden;
+  font: 900 7.5px/1.2 "Arial Black", "Arial Narrow", Arial, sans-serif; letter-spacing: .3px;
+  color: #7a5a20; padding: 2px 1px; border-radius: 4px;
+  background: linear-gradient(180deg, #120404, #050101);
+  border: 1px solid #4a2a08;
+  box-shadow: inset 0 1px 3px rgba(0,0,0,.9);
+}
+.guDieStatus.guOn { color: #ff4a3a; text-shadow: 0 0 5px rgba(255,60,40,.95), 0 0 1px #ffd0c0; border-color: #8a2a10; }
+.guDieStatus.guStep { color: #ffe27a; text-shadow: 0 0 5px rgba(255,200,60,.95); border-color: #8a6a10; }
+body.banditFit #banditStage .loopGrid .diceDrum .bfMode { display: none !important; }
+
+/* ---------- 5. Stacked side feature zone lamps ---------- */
+body.banditFit #banditStage .loopGrid.gbGarden .gbPeek { opacity: 1 !important; }
+body.banditFit #banditStage .loopGrid .gbPeek .gbPeekArc {
+  border-radius: 10px !important;
+  border: 1.5px solid #6a6e76 !important;
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,.04) 0 1px, rgba(0,0,0,0) 1px 3px),
+    linear-gradient(180deg, #2a2c31, #121316) !important;
+  box-shadow: inset 0 0 8px rgba(0,0,0,.9), 0 0 0 1px #0a0a0c !important;
+}
+body.banditFit #banditStage .loopGrid .gbPeek .gbWedge {
+  background: linear-gradient(90deg, #1a0c22, #0e0614) !important;
+  border: 1px solid #3a2a14 !important;
+  border-radius: 4px !important;
+  color: #6a5638 !important;
+  text-shadow: none !important;
+  opacity: 1 !important;
+  padding: 3px 0 !important;
+  box-shadow: inset 0 1px 3px rgba(0,0,0,.9) !important;
+}
+body.banditFit #banditStage .loopGrid .gbPeek .gbWedge.guLit {
+  color: #2a1200 !important;
+  background: radial-gradient(80% 60% at 50% 30%, #fffbe0, #ffd24a 55%, #e08a08 100%) !important;
+  border-color: #fff0b0 !important;
+  box-shadow: 0 0 8px 2px rgba(255,200,70,.85), inset 0 0 3px #fff !important;
+}
+body.banditFit #banditStage .loopGrid .gbPeek .gbWedge.w3.guLit, body.banditFit #banditStage .loopGrid .gbPeek .gbWedge.w4.guLit {
+  color: #eafff0 !important;
+  background: radial-gradient(80% 60% at 50% 30%, #d8ffe0, #2fd06a 55%, #0c7a2c 100%) !important;
+  text-shadow: 0 1px 1px rgba(0,0,0,.6) !important;
+}
+body.banditFit #banditStage .loopGrid .gbPeek .gbBulb {
+  background: radial-gradient(circle at 38% 32%, #4a3a2a, #1a100a 70%) !important;
+  box-shadow: inset 0 1px 1px #000 !important; animation: none !important; opacity: 1 !important;
+}
+body.banditFit #banditStage .loopGrid .gbPeek .gbBulb.guLit {
+  background: radial-gradient(circle at 38% 32%, #fff, #ffe28a 50%, #e09a10) !important;
+  box-shadow: 0 0 6px 2px rgba(255,210,90,.95) !important;
+}
+
+/* ---------- 6. Level 3: keep "PULL THE BIG WHEEL DOWN" clear above the brass drum arch on compact 375x667 ---------- */
+@media (max-height: 700px) and (orientation: portrait) {
+  .jackpotStage.edgeWheel .stageHead { margin-bottom: 12px !important; }
+}
+
+/* ---------- 5b. Side zone lamps as stacked horizontal backlit glass panels ---------- */
+body.banditFit #banditStage .loopGrid.gbGarden .gbPeek .gbWedge,
+body.banditFit #banditStage .loopGrid.gbWind .gbPeek .gbWedge {
+  writing-mode: horizontal-tb !important;
+  transform: none !important;
+  left: 27% !important; right: 5% !important; width: auto !important;
+  height: auto !important;
+  white-space: normal !important;
+  font: 900 7px/1.05 "Arial Black", Arial, sans-serif !important;
+  letter-spacing: 0 !important;
+  padding: 4px 1px !important;
+  border-radius: 4px !important;
+  text-align: center;
+}
+body.banditFit #banditStage .loopGrid .gbPeek .gbBulb { left: 9% !important; right: auto !important; width: 6px !important; height: 6px !important; }
+@media (max-width: 899px) and (orientation: portrait) {
+  .jackpotStage.edgeWheel .stageHead { margin-bottom: 14px !important; }
+}
+@media (min-width: 760px) and (orientation: landscape), (min-width: 900px) {
+  .jackpotStage.edgeWheel .stageHead { margin-bottom: 14px !important; }
+}

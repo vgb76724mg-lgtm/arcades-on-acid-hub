@@ -120,11 +120,13 @@
     }
     function off(fr, d) { return [fr.p[0] + fr.n[0] * d, fr.p[1] + fr.n[1] * d]; }
 
-    // direction: START at bottom, travel to the right then up the right side (same flow as before)
+    // direction: START at bottom, travel to the LEFT then up the left side (clockwise)
     var sBot = null, best = -1e9;
     for (i = 0; i < M; i++) { var tt = 2 * Math.PI * i / M; if (Math.sin(tt) > 0.999 && pts[i][1] > best) { best = pts[i][1]; sBot = cum[i]; } }
     var fb = frame(sBot + 0.01);
-    var dir = fb.t[0] > 0 ? 1 : -1; // increasing length follows t; flip if tangent points left at bottom
+    // OLL-424: CLOCKWISE like classic UK pub boards and the START arrow: START (bottom) -> LEFT -> up the left side
+    // -> across WHEEL GATE at the top -> down the right side -> back to START.
+    var dir = fb.t[0] > 0 ? -1 : 1; // play direction heads left at the bottom
     var L0 = sBot - total / N / 2 * dir; // tile 1 centred at bottom
     function Lt(u) { return L0 + dir * u; } // u = distance along play direction
 

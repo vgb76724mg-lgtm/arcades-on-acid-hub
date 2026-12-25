@@ -212,7 +212,7 @@
       anim.onfinish = function () {
         reels[r].classList.remove("spinning", "bfAntic");
         try { anim.cancel(); } catch (e) {}
-        clunk();
+        if (r === 2) { tone(78, 0.16, "triangle", 0.62, 0, 38); tone(620, 0.03, "square", 0.1, 0); } else clunk();
         drawReel(r, toIdx);
         reels[r].classList.remove("bfSettle"); void reels[r].offsetWidth; reels[r].classList.add("bfSettle");
         setTimeout(function () { reels[r].classList.remove("bfSettle"); }, 280);
@@ -237,16 +237,24 @@
     paint();
     var fast = wallet.loadSettings().fastSpin;
     var L = res.line || [];
-    var tease = L.length === 3 && L[0] === L[1] && C.SYMBOLS[L[0]] && (C.SYMBOLS[L[0]].pay > 0 || L[0] === "bonus");
+    // OLL-424: Reel-3 Site Suspense Hold. Only lengthens the spin when reels 1 & 2 already match (or two Bonus show).
+    // The stops were decided by the strips before the reels moved, so the hold never steers the result.
+    var bonusCount = L.filter(function (x) { return x === "bonus"; }).length;
+    var tease = L.length === 3 && ((L[0] === L[1] && C.SYMBOLS[L[0]] && (C.SYMBOLS[L[0]].pay > 0 || L[0] === "bonus")) || bonusCount >= 2);
+    var STOP_AT = fast ? [420, 600, 810] : [700, 1000, 1350]; // playbook: 0.70 s, 1.00 s, 1.35 s
+    var holdExtra = tease ? (fast ? 500 : 800 + Math.floor(Math.random() * 301)) : 0;
+    B.lastSpinTiming = { stops: STOP_AT.slice(), suspense: !!tease, holdExtra: holdExtra };
     var jobs = [];
     for (var r = 0; r < 3; r++) {
       if (held[r] && before[r] === res.stops[r]) continue;
-      var dur = (fast ? 520 : 1050) + r * (fast ? 180 : 420);
-      if (r === 2 && tease) dur += fast ? 900 : 1700;
+      var dur = STOP_AT[r] + (r === 2 ? holdExtra : 0);
       jobs.push(animateReel(r, before[r], res.stops[r], dur, r === 2 && tease));
     }
     if (tease) {
-      var t0 = (fast ? 520 : 1050) + 420;
+      var t0 = STOP_AT[1];
+      // rising tension tick while reel 3 hangs
+      var tk = 0, tickIv = setInterval(function () { tk++; tone(520 * Math.pow(2, tk / 12), 0.04, "square", 0.07); }, 150);
+      setTimeout(function () { clearInterval(tickIv); }, t0 + holdExtra + 100);
       var hb = setInterval(function () { heartbeat(); }, 620);
       setTimeout(function () { clearInterval(hb); }, t0 + (fast ? 900 : 1700) + 200);
       $("reels").classList.add("tension");
@@ -351,7 +359,15 @@
     }
     st.trail = Math.min(7, trail);
     B.trailShown = st.trail;
-    if (st.phase === "win") st.message = st.pendingWin >= B.exchangeMin ? "WIN " + st.pendingWin + "! COLLECT OR EXCHANGE FOR TOP GLASS" : "WIN " + st.pendingWin + " IN POT — COLLECT OR START · 160+ WINS UNLOCK TOP GLASS";
+    if (st.phase === "win" && st.pendingWin > 0 && st.pendingWin < B.exchangeMin) {
+      // OLL-424: small line wins below 3 Frogs (160) bank straight into BANK with a crisp flash + chime.
+      var smallWin = st.pendingWin;
+      try { game.collectWin(); } catch (eSw) {}
+      B.autoBanked = (B.autoBanked || 0) + 1;
+      flashAutoBank(smallWin);
+      if (st.phase !== "feature" && st.phase !== "skill") st.message = "WIN +" + smallWin + " — BANKED AUTOMATICALLY ✓";
+      note("AUTO_BANK " + smallWin);
+    } else if (st.phase === "win") st.message = "WIN +" + st.pendingWin + " — COLLECT OR EXCHANGE TO BOARD!";
     else if (st.phase === "hold") st.message = "HOLDS! TAP HOLD 1, 2 OR 3 — THEN START";
     else st.message = "PULL ARM OR TAP START";
     note("BASE " + st.phase + " trail " + st.trail);
@@ -367,6 +383,12 @@
     17: { kind: "foreman" }, 18: { kind: "death", name: "DICE WITH DEATH" }, 19: { kind: "cash", amt: 200 }, 20: { kind: "cash", amt: 500 }
   };
   B.exchangeMin = 160; // good reel wins (3 Frogs 160 and up: Frogs, BARs, 7s) unlock EXCHANGE -> Top Glass
+  function flashAutoBank(n) {
+    var m = $("message");
+    if (m) { m.classList.remove("bfAutoBank"); void m.offsetWidth; m.classList.add("bfAutoBank"); setTimeout(function () { m.classList.remove("bfAutoBank"); }, 900); }
+    $("reels").classList.remove("bfWin"); void $("reels").offsetWidth; $("reels").classList.add("bfWin");
+    tone(1175, 0.09, "triangle", 0.22); tone(1568, 0.14, "triangle", 0.2, 0.09);
+  }
   function winAmount() { return game.state.pendingWin || (game.state.hilo && game.state.hilo.pot) || 0; }
   function goodWin() { return winAmount() >= B.exchangeMin; }
   function pot() { var f = feat(); return f ? (f.bank || 0) : 0; }
@@ -380,7 +402,7 @@
     setTimeout(function () { if (el.parentNode) el.remove(); }, 4200);
   }
   function startBoard(why) {
-    B.board = { pos: 1, keys: 0, dice: null, mode: "ready", tea: false, visited: { 1: true }, taken: {}, passedGate: false };
+    B.board = { pos: 1, keys: 0, dice: null, mode: "ready", tea: false, visited: { 1: true }, taken: {}, passedGate: false, rollsUsed: 0, rollCap: ratioCfg().boardRollCap, freeRolls: 0 };
     // OLL-422: a Tea Break Shield banked from the Level 3 Big Wheel (SHIELD +150) switches on for this next Top Glass run.
     var bankedShield = false;
     try { bankedShield = localStorage.getItem("aoa_ont_graft_banked_shield_v1") === "1"; if (bankedShield) localStorage.removeItem("aoa_ont_graft_banked_shield_v1"); } catch (eBs) {}
@@ -401,6 +423,19 @@
     game.state.message = msg;
     B.board = null; B.view = "auto";
     document.body.classList.remove("bfDeath");
+  }
+  // OLL-424: unmistakable Level 3 entry — golden WHEEL GATE arch flashes + bold callout before the Big Wheel opens.
+  function announceWheelGate(b) {
+    var arch = document.querySelector("#archBoard .gpGateArch") || document.querySelector(".gpGateArch");
+    var gateTile = document.querySelector('#archBoard .atile[data-step="11"]');
+    [arch, gateTile].forEach(function (el) { if (!el) return; el.classList.remove("gpGateHit"); void el.getBoundingClientRect(); el.classList.add("gpGateHit"); setTimeout(function () { el.classList.remove("gpGateHit"); }, 2600); });
+    var old = document.getElementById("wgCallout"); if (old) old.remove();
+    var co = document.createElement("div"); co.id = "wgCallout"; co.className = "wgCallout"; co.setAttribute("role", "status");
+    co.innerHTML = "<b>🎡 WHEEL GATE HIT!</b><span>ENTERING BIG WHEEL!</span>";
+    (document.getElementById("banditStage") || document.body).appendChild(co);
+    B.gateCallouts = (B.gateCallouts || 0) + 1;
+    tone(880, 0.12, "triangle", 0.22); tone(1175, 0.12, "triangle", 0.22, 0.12); tone(1568, 0.3, "triangle", 0.24, 0.24);
+    setTimeout(function () { if (co.parentNode) co.remove(); }, 1500 + 1100);
   }
   function openJackpot() {
     var f = feat(); if (!f) return;
@@ -471,8 +506,101 @@
       setTimeout(step, 160);
     })();
   }
-  function rollBoard() {
+  function b_rollsLeftText() { return false; }
+  // OLL-424: Site Foreman Pursuit Tension — within 3 slabs AHEAD (clockwise) of SITE FOREMAN!, his slab pulses red/amber + low hum.
+  var foremanHumAt = 0;
+  function foremanAhead() {
+    var b = B.board; if (!b || phase() !== "feature") return 0;
+    var d = (17 - b.pos + N_TILES) % N_TILES;
+    return d >= 1 && d <= 3 ? d : 0;
+  }
+  // HI / LO ladder lamps: HOLD 1 (HI) and HOLD 2 (LO) alternate every 220 ms, slowing to 320 ms after 3 s untouched.
+  var hiloFlash = { timer: 0, lit: 0, t0: 0 };
+  function hiloFlashStep() {
+    hiloFlash.timer = 0;
+    var st = uiState();
+    if (st !== "DICE_WITH_DEATH" && st !== "BOARD_HILO") { stopHiloFlash(); return; }
+    hiloFlash.lit = 1 - hiloFlash.lit;
+    $("hold0").classList.toggle("bfHiloLit", hiloFlash.lit === 0);
+    $("hold1").classList.toggle("bfHiloLit", hiloFlash.lit === 1);
+    tone(semi(hiloFlash.lit === 0 ? 980 : 660, PITCH.hilo), 0.04, "square", 0.08);
+    var gap = Math.min(320, 220 + Math.max(0, Date.now() - hiloFlash.t0 - 3000) / 30);
+    hiloFlash.timer = setTimeout(hiloFlashStep, gap);
+  }
+  function stopHiloFlash() {
+    clearTimeout(hiloFlash.timer); hiloFlash.timer = 0;
+    ["hold0", "hold1"].forEach(function (id) { var e = $(id); if (e) e.classList.remove("bfHiloLit"); });
+  }
+  function syncHiloFlash() {
+    var st = uiState();
+    if (st === "DICE_WITH_DEATH" || st === "BOARD_HILO") { if (!hiloFlash.timer) { hiloFlash.t0 = Date.now(); hiloFlash.timer = setTimeout(hiloFlashStep, 220); } }
+    else if (hiloFlash.timer) stopHiloFlash();
+  }
+
+  // Idle attract-mode lamp chase: after ~20 s with no input on Level 1/2, a slow chase runs round the top glass + button deck.
+  var attract = { last: Date.now(), on: false, timer: 0, i: 0, lamps: [] };
+  function attractLamps() {
+    var list = [];
+    Array.prototype.forEach.call(document.querySelectorAll("#bsTrail i"), function (e) { list.push(e); });
+    ["hold0", "hold1", "hold2", "collectBtn", "exchangeBtn", "cancelBtn", "spinBtn"].forEach(function (id) { if ($(id)) list.push($(id)); });
+    Array.prototype.forEach.call(document.querySelectorAll("#bsFragDots i"), function (e) { list.push(e); });
+    return list;
+  }
+  function attractStep() {
+    if (!attract.on) return;
+    var L = attract.lamps, n = L.length; if (!n) return;
+    L.forEach(function (e, k) {
+      var d = (attract.i - k + n) % n;
+      e.classList.toggle("bfChase", d === 0);
+      e.classList.toggle("bfChaseTail", d === 1 || d === 2);
+    });
+    attract.i = (attract.i + 1) % n;
+    attract.timer = setTimeout(attractStep, 120);
+  }
+  function attractStop() {
+    attract.last = Date.now();
+    if (!attract.on) return;
+    attract.on = false; clearTimeout(attract.timer);
+    attract.lamps.forEach(function (e) { e.classList.remove("bfChase", "bfChaseTail"); });
+    document.body.classList.remove("bfAttract");
+  }
+  function attractCheck() {
+    if (attract.on) return;
+    var st = uiState();
+    var ok = (st === "BASE_IDLE" || st === "BOARD_READY") && !document.hidden && $("ownerOverlay").hidden;
+    if (ok && Date.now() - attract.last >= 20000) {
+      attract.on = true; attract.i = 0; attract.lamps = attractLamps();
+      document.body.classList.add("bfAttract");
+      B.attractRuns = (B.attractRuns || 0) + 1;
+      attractStep();
+    }
+  }
+  ["pointerdown", "keydown", "touchstart", "wheel"].forEach(function (t) { window.addEventListener(t, attractStop, true); });
+  setInterval(attractCheck, 1000);
+  B.attract = attract;
+
+  function paintForeman() {
+    var d = foremanAhead();
+    var el = document.querySelector('#archBoard .atile[data-step="17"]');
+    var slab = document.querySelector('.gpSlab[data-step="17"]');
+    [el, slab].forEach(function (x) { if (!x) return; x.classList.toggle("gpForemanWarn", d > 0); if (d > 0) x.setAttribute("data-ahead", String(d)); else x.removeAttribute("data-ahead"); });
+    document.body.classList.toggle("bfForemanNear", d > 0);
+    B.foremanAhead = d;
+    if (d > 0 && B.board && B.board.mode === "ready" && Date.now() - foremanHumAt > 2600) {
+      foremanHumAt = Date.now();
+      tone(92, 0.5, "sine", 0.07, 0, 70); tone(87, 0.5, "sine", 0.05, 0.05, 66);
+    }
+  }
+  function ratioCfg() { try { return wallet.ratioConfig(); } catch (e) { return { boardRollCap: 5, gateBonus: 1000, id: "classic" }; } }
+  function rollBoard(free) {
     if (phase() !== "feature" || !B.board || B.board.mode !== "ready" || B.busy) return;
+    var b0 = B.board;
+    if (free === true) b0.freeRolls = (b0.freeRolls || 0) + 1;
+    else {
+      if ((b0.rollsUsed || 0) >= (b0.rollCap || 5)) { endRolls(b0); return; }
+      b0.rollsUsed = (b0.rollsUsed || 0) + 1;
+    }
+    note("ROLL " + b0.rollsUsed + "/" + b0.rollCap + (free === true ? " FREE" : ""));
     var d = B.forceDice || (1 + Math.floor(Math.random() * 6)); B.forceDice = 0;
     B.board.mode = "moving";
     game.state.message = "ROLLING THE DICE…";
@@ -533,7 +661,7 @@
       tone(880, 0.12, "triangle", 0.2); note("PINT_LOCAL " + pot());
       UI.render(); paint();
       B.busy = true;
-      setTimeout(function () { B.busy = false; if (B.board === b && b.mode === "ready" && phase() === "feature") rollBoard(); else paint(); }, 1100);
+      setTimeout(function () { B.busy = false; if (B.board === b && b.mode === "ready" && phase() === "feature") rollBoard(true); else paint(); }, 1100);
       return;
     }
     else if (t.kind === "cashin") { addPot(350); b.mode = "ready"; game.state.message = pre + "CASH IN HAND! +350 TKNS · POT " + pot() + " — COLLECT OR ROLL DICE"; tone(880, 0.12, "triangle", 0.2); }
@@ -586,7 +714,7 @@
       b.passedGate = false;
       UI.render(); paint();
       B.busy = true;
-      setTimeout(function () { B.busy = false; if (B.board === b && b.mode === "ready" && phase() === "feature") { rollBoard(); } else paint(); }, 1100);
+      setTimeout(function () { B.busy = false; if (B.board === b && b.mode === "ready" && phase() === "feature") { rollBoard(true); } else paint(); }, 1100);
       return;
     }
     else if (t.kind === "boost") {
@@ -599,12 +727,14 @@
       note("GATE_BACKSTEP");
     }
     else if (t.kind === "gate") {
-      addPot(5000);
-      game.state.message = "WINNER 🥇 +5,000 TKNS + SPIN THE WHEEL!!"; note("WHEEL_GATE +5000 pot " + pot());
+      var gateBonus = ratioCfg().gateBonus;
+      addPot(gateBonus);
+      game.state.message = "WINNER 🥇 +" + gateBonus.toLocaleString("en-GB") + " TKNS + SPIN THE WHEEL!!"; note("WHEEL_GATE +" + gateBonus + " pot " + pot());
       tone(880, 0.12, "triangle", 0.22); tone(1175, 0.12, "triangle", 0.22, 0.12); tone(1568, 0.25, "triangle", 0.24, 0.24);
       UI.render(); paint();
       B.busy = true;
-      setTimeout(function () { B.busy = false; if (B.board === b && phase() === "feature") openJackpot(); paint(); }, 1500);
+      announceWheelGate(b);
+      setTimeout(function () { B.busy = false; if (B.board === b && phase() === "feature") openJackpot(); paint(); }, 1500 + 1100);
       return;
     }
     else if (t.kind === "foreman") {
@@ -633,6 +763,7 @@
       b.dice = next; if (feat()) feat().dice = next;
       var win = dir === "hi" ? next > from : next < from;
       if (win) {
+        pitchWin("hilo");
         b.mode = "ready"; document.body.classList.remove("bfDeath");
         game.state.message = (death ? "SURVIVED! " : "HI-LO WIN! ") + from + " → " + next + " — COLLECT OR ROLL DICE";
         note("HILO win");
@@ -646,7 +777,7 @@
         note("BUST");
         exitBoard("BUST! BACK TO REELS", false);
         flashBust();
-      } else { b.mode = "ready"; game.state.message = "HI-LO LOSE — COLLECT OR ROLL DICE"; }
+      } else { pitchLose("hilo"); b.mode = "ready"; game.state.message = "HI-LO LOSE — COLLECT OR ROLL DICE"; }
       UI.render(); paint();
     });
   }
@@ -657,6 +788,12 @@
   }
   // ---------- OLL-420: Level 2 gambles — fast-flashing YES/NO fine dodge + ON'T BLAG 50/50 SLAM STOP Mystery Selector ----------
   var G = { kind: null, timer: 0, lit: 0, fine: 0, name: "", pre: "", boxes: [], result: null };
+  // OLL-424: rising-pitch ladder. Each consecutive win/dodge climbs a semitone; a miss drops a fifth.
+  var PITCH = { fine: 0, mystery: 0, hilo: 0 };
+  B.pitch = PITCH;
+  function semi(base, n) { return base * Math.pow(2, n / 12); }
+  function pitchWin(k) { PITCH[k] = Math.min(12, (PITCH[k] || 0) + 1); }
+  function pitchLose(k) { PITCH[k] = (PITCH[k] || 0) - 7; }
   B.gamble = G;
   var TEASERS = ["8,000 🥇 LIFE'S A LOTTERY", "JACKPOT · 1,000", "👑 VIP CLUB PASS", "MEGA WIN · 500", "🎟️ WEEKEND PASS"];
   function hideGamble() {
@@ -687,17 +824,24 @@
       if (!B.board || B.board.mode !== "fine") { clearInterval(G.timer); G.timer = 0; return; }
       G.lit = 1 - G.lit;
       paintGamble();
-      tone(G.lit === 0 ? 1180 : 760, 0.035, "square", 0.12);
-    }, 110 + Math.floor(Math.random() * 31));
+      tone(semi(G.lit === 0 ? 1180 : 760, PITCH.fine), 0.035, "square", 0.12);
+    }, 110 + Math.floor(Math.random() * 21)); // YES / NO: fast 110-130 ms reflex flash
     UI.render(); paint();
   }
   function lockFine() {
     var b = B.board; if (!b || b.mode !== "fine" || G.kind !== "fine") return;
+    if (!G.frozen) {
+      // crisp dramatic freeze on STOP before the YES / NO outcome is revealed
+      G.frozen = true; clearInterval(G.timer); G.timer = 0;
+      var ovF = $("l2Gamble"); if (ovF) ovF.classList.add("l2Frozen");
+      hapticKnock();
+      setTimeout(function () { G.frozen = false; lockFine(); }, 80 + Math.floor(Math.random() * 21));
+      return;
+    }
     var yes = B.forceFineLamp ? B.forceFineLamp === "yes" : G.lit === 0; B.forceFineLamp = null;
     clearInterval(G.timer); G.timer = 0;
-    hapticKnock();
     var fb4 = pot();
-    if (yes) {
+    if (yes) { pitchWin("fine");
       b.mode = "ready";
       game.state.message = "YES — DODGED IT! " + G.name + " escaped free · POT " + pot() + " — COLLECT OR ROLL DICE";
       tone(880, 0.1, "triangle", 0.22); tone(1320, 0.14, "triangle", 0.2, 0.1); tone(1760, 0.2, "triangle", 0.18, 0.22);
@@ -708,6 +852,7 @@
       game.state.message = "NO — PAY FINE! " + G.name + " -" + G.fine + " TKNS" + (fb4 < G.fine ? " (POT " + fb4 + " → 0)" : "") + " · POT " + pot() + " — COLLECT OR ROLL DICE";
       tone(260, 0.25, "sawtooth", 0.14, 0, 120);
       note("PAY FINE " + G.fine + " " + fb4 + "->" + pot());
+      pitchLose("fine");
       G.result = "no";
     }
     b.passedGate = false;
@@ -747,16 +892,24 @@
       if (!B.board || B.board.mode !== "mystery") { clearInterval(G.timer); G.timer = 0; return; }
       G.lit = (G.lit + 1) % 8;
       paintGamble();
-      tone(G.boxes[G.lit].good ? 1240 : 700, 0.035, "square", 0.11);
-    }, 120);
+      tone(semi(G.boxes[G.lit].good ? 1240 : 700, PITCH.mystery), 0.035, "square", 0.11);
+    }, 90 + Math.floor(Math.random() * 21)); // ON'T BLAG: 90-110 ms chase
     UI.render(); paint();
   }
   function lockMystery() {
     var b = B.board; if (!b || b.mode !== "mystery" || G.kind !== "mystery") return;
+    if (!G.frozen) {
+      // SLAM STOP: chase halts on the lit box, crisp 80-120 ms freeze, then the reveal
+      G.frozen = true; clearInterval(G.timer); G.timer = 0;
+      var ovM = $("l2Gamble"); if (ovM) ovM.classList.add("l2Frozen");
+      hapticKnock();
+      setTimeout(function () { G.frozen = false; lockMystery(); }, 100 + Math.floor(Math.random() * 21));
+      return;
+    }
     clearInterval(G.timer); G.timer = 0;
     if (G.forceBox) { var fi = -1; G.boxes.forEach(function (x, k) { if (x.id === G.forceBox) fi = k; }); if (fi >= 0) G.lit = fi; G.forceBox = null; }
     var box = G.boxes[G.lit];
-    hapticKnock();
+    if (box.good) pitchWin("mystery"); else pitchLose("mystery");
     note("MYSTERY_SLAM " + box.id);
     G.result = box.id;
     var before = pot(), msg = "", cls = box.good ? "good" : "bad", exit = false, freeRoll = false;
@@ -786,7 +939,7 @@
     UI.render(); paint();
     if (freeRoll) {
       B.busy = true;
-      setTimeout(function () { B.busy = false; if (B.board === b && b.mode === "ready" && phase() === "feature") rollBoard(); else paint(); }, 1300);
+      setTimeout(function () { B.busy = false; if (B.board === b && b.mode === "ready" && phase() === "feature") rollBoard(true); else paint(); }, 1300);
     }
   }
   function showGambleResult(text, cls) {
@@ -845,6 +998,19 @@
   window.addEventListener("resize", function () { var ov = $("l2Gamble"); if (ov && ov.classList.contains("l2Mystery")) setTimeout(function () { fitMystery(ov); }, 60); });
   B.lockGamble = function () { if (G.kind === "fine") lockFine(); else if (G.kind === "mystery") lockMystery(); };
 
+  // OLL-424: Level 2 roll cap (Classic 5). When the counted rolls are used up and the board is waiting, the pot banks safely.
+  function endRolls(b) {
+    if (!b || B.board !== b) return;
+    var p = pot();
+    note("ROLL_CAP " + b.rollsUsed + "/" + b.rollCap + " pot " + p);
+    exitBoard("🎲 " + b.rollCap + " ROLLS DONE — " + (p > 0 ? "POT " + p + " BANKED" : "BACK TO THE REELS"), true);
+    UI.render(); paint();
+  }
+  function checkRollCap() {
+    var b = B.board;
+    if (!b || B.busy || phase() !== "feature" || b.mode !== "ready") return;
+    if ((b.rollsUsed || 0) >= (b.rollCap || 5)) setTimeout(function () { if (B.board === b && !B.busy && b.mode === "ready" && phase() === "feature") endRolls(b); }, 1400);
+  }
   function collectBoard() {
     if (phase() !== "feature" || !B.board || B.board.mode !== "ready") return;
     var p = pot();
@@ -954,8 +1120,7 @@
     if (s !== "BASE_WIN_CHOICE") $("exchangeBtn").classList.remove("gbGood");
     if (s === "BASE_WIN_CHOICE") {
       var wa = winAmount();
-      if (goodWin()) { if (!/^WIN \d+! COLLECT OR EXCHANGE/.test(game.state.message || "")) game.state.message = "WIN " + wa + "! COLLECT OR EXCHANGE FOR TOP GLASS"; }
-      else if (wa > 0 && !/120\+ WINS UNLOCK/.test(game.state.message || "")) game.state.message = "WIN " + wa + " IN POT — COLLECT OR START · 160+ WINS UNLOCK TOP GLASS";
+      if (goodWin()) game.state.message = "WIN +" + wa + " — COLLECT OR EXCHANGE TO BOARD!";
     }
     var holds = ["hold0", "hold1", "hold2"];
     holds.forEach(function (id) { $(id).classList.remove("mf-hi", "mf-lo", "mf-nudge", "mf-hold"); });
@@ -969,14 +1134,18 @@
       setStart(true, "START", "SPIN");
     } else if (s === "BASE_WIN_CHOICE") {
       holds.forEach(function (id, i) { setBtn(id, false, "HOLD " + (i + 1)); });
-      setBtn("collectBtn", true, "COLLECT", "bfPulse");
+      setBtn("collectBtn", goodWin(), goodWin() ? "COLLECT +" + winAmount() : "COLLECT", "bfPulse");
       setBtn("exchangeBtn", goodWin(), "EXCHANGE", "bfPulse");
       $("exchangeBtn").classList.toggle("gbGood", goodWin());
       setBtn("cancelBtn", false, "CANCEL");
       setStart(true, "START", "COLLECT");
     } else if (s === "BOARD_READY") {
       holds.forEach(function (id, i) { setBtn(id, false, "HOLD " + (i + 1)); });
-      setBtn("collectBtn", true, "COLLECT", "bfPulse"); setBtn("exchangeBtn", false, "EXCHANGE"); setBtn("cancelBtn", false, "CANCEL");
+      // OLL-424: Level 2 COLLECT = BANK POT, lit only while there is a pot to bank.
+      var canBank = pot() > 0;
+      setBtn("collectBtn", canBank, canBank ? "BANK POT" : "COLLECT", "bfPulse");
+      $("collectBtn").classList.toggle("bfBankPot", canBank);
+      setBtn("exchangeBtn", false, "EXCHANGE"); setBtn("cancelBtn", false, "CANCEL");
       setStart(true, "ROLL", "DICE");
     } else if (s === "FINE_GAMBLE" || s === "MYSTERY_SLAM") {
       holds.forEach(function (id, i) { setBtn(id, false, "HOLD " + (i + 1)); });
@@ -990,6 +1159,17 @@
       setBtn("collectBtn", false, "COLLECT"); setBtn("exchangeBtn", false, "EXCHANGE"); setBtn("cancelBtn", false, "CANCEL");
       setStart(false, "ROLL", "DICE");
     }
+    if (s !== "BOARD_READY") $("collectBtn").classList.remove("bfBankPot");
+    if (s === "BOARD_READY" && B.board && !B.busy) {
+      var bl = Math.max(0, (B.board.rollCap || 5) - (B.board.rollsUsed || 0));
+      var mm = $("message");
+      if (mm && !/ROLLS LEFT/.test(game.state.message || "") && B.board.mode === "ready") {
+        game.state.message = (game.state.message || "") + " · " + bl + " ROLL" + (bl === 1 ? "" : "S") + " LEFT";
+      }
+      checkRollCap();
+    }
+    paintForeman();
+    syncHiloFlash();
     var lever = $("lever");
     var leverOk = s === "BASE_IDLE" || s === "BASE_HOLD" || s === "BOARD_READY" || s === "BASE_WIN_CHOICE" || s === "FINE_GAMBLE" || s === "MYSTERY_SLAM";
     lever.classList.toggle("disabled", !leverOk);

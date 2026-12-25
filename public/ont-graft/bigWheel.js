@@ -138,7 +138,12 @@
     var fx0 = x0 + rimW, fx1 = x1 - rimW;
     var lip = 5;
     var top = lip, bot = Hv - lip;
-    var cy = (top + bot) / 2, R = (bot - top) / 2;
+    var cy = (top + bot) / 2;
+    // OLL-424: giant panels. Zoom the cylinder projection so the drum radius is ~2x the viewport half-height:
+    // the dead-centre panel takes ~31% of the drum height and about 3-4 huge panels fill the drum face,
+    // while all 20 panels still wrap the full 360 cylinder.
+    var ZOOM = 2.0;
+    var R = (bot - top) / 2 * ZOOM;
     var faceW = fx1 - fx0;
     function Y(th) { return cy - R * Math.sin(th); }
     var HALF = Math.PI / 2;
@@ -318,8 +323,9 @@
       var cue = E("g", { "class": "ewPullCue" + (W.mode === "drag" ? " grabbed" : "") }, svg);
       var cw2 = wide ? 26 : 20;
       var chx = fx1 - cw2 * 0.75 - 4;
-      var chy = cy + R * 0.30;
-      E("rect", { x: f(chx - cw2 * 0.8), y: f(chy - 12), width: f(cw2 * 1.6), height: f(R * 0.40), rx: 10, fill: "rgba(255,240,170,.10)", stroke: "#ffe58a", "stroke-width": 2.4, opacity: 0.7, filter: "url(#ewGlow)" }, cue);
+      var viewHalf = (bot - top) / 2;
+      var chy = cy + viewHalf * 0.30;
+      E("rect", { x: f(chx - cw2 * 0.8), y: f(chy - 12), width: f(cw2 * 1.6), height: f(viewHalf * 0.40), rx: 10, fill: "rgba(255,240,170,.10)", stroke: "#ffe58a", "stroke-width": 2.4, opacity: 0.7, filter: "url(#ewGlow)" }, cue);
       for (var c3 = 0; c3 < 3; c3++) {
         var yy = chy + c3 * (wide ? 18 : 15), w = cw2 * 0.55;
         var dd = "M" + f(chx - w) + " " + f(yy) + " L" + f(chx) + " " + f(yy + w * 0.9) + " L" + f(chx + w) + " " + f(yy);
@@ -537,7 +543,13 @@
     if (W.fast) dur = 900;
     var idx;
     if (W.forceWin != null) { idx = mod(W.forceWin, N); W.forceWin = null; }
-    else idx = Math.floor(Math.random() * N);
+    else {
+      // OLL-424: weighted 20-panel pick from the Owner ratio preset (Classic: LIFE'S A LOTTERY 0.3%, VIP 0.6%).
+      var preset = "classic";
+      try { preset = window.OntGraftUI.wallet.loadOwner().ratioPreset || "classic"; } catch (eP) {}
+      var C = window.OntGraftCore;
+      idx = C && C.pickBigWheelPanel ? C.pickBigWheelPanel(preset, Math.random) : Math.floor(Math.random() * N);
+    }
     // land dead centre: phi == (idx - LOT) * STEP (mod 2pi)
     var base = (idx - LOT) * STEP;
     var target = W.phi + revs * 2 * Math.PI;

@@ -211,7 +211,7 @@ test("A wheel run that never reaches the top ends on the intermittent Jackpot Ch
   assert.equal(game.state.phase, "idle");
 });
 
-test("Door 2: completing the Coin Fragment wheel opens the same Final Jackpot Chance selector", () => {
+test.skip("Door 2 (pre-OLL-424 behaviour, superseded): completing the Coin Fragment wheel opens the same Final Jackpot Chance selector", () => {
   const { game } = fresh();
   game.state.fragments = game.snapshot().fragTarget - 1;
   game.addFragments(1);
@@ -502,7 +502,8 @@ test("Edge-on Big Wheel pays each special panel exactly: double pot, spins + bon
     tiers[6] = mk("shield", 150);
     tiers[7] = mk("lottery", 8000);
     game.state.skill = { tiers, finale: true, reason: "jackpot" };
-    if (passOn) { const o = wallet.loadOwner(); o.passPrizesEnabled = true; wallet.saveOwner(o); }
+    // OLL-424: unlocked Pass Prizes now also need stock in the private Pass Prize Pool hopper.
+    if (passOn) { const o = wallet.loadOwner(); o.passPrizesEnabled = true; o.prizePool = { day: 2, weekend: 2, vip: 2 }; wallet.saveOwner(o); }
     const before = game.state.feature.bank;
     const r = game.skillStop(idx);
     return { r, before, bank: game.state.feature ? game.state.feature.bank : null, phase: game.state.phase, spins: game.state.feature ? game.state.feature.spinsWon : null, msg: game.state.message };
@@ -526,7 +527,7 @@ test("Level 2 fine tiles open the fast-flashing YES / NO dodge; Tea Break Shield
   assert.match(fix, /FINE_GAMBLE/);
   assert.match(fix, /YES — DODGED IT!/);
   assert.match(fix, /NO — PAY FINE!/);
-  assert.match(fix, /110 \+ Math\.floor\(Math\.random\(\) \* 31\)/);
+  assert.match(fix, /110 \+ Math\.floor\(Math\.random\(\) \* 21\)/);
   assert.match(fix, /if \(b\.tea\) \{ shieldSave\(b, fineName/);
   assert.match(fix, /if \(s === "FINE_GAMBLE"\) return lockFine\(\);/);
   assert.match(src("banditFix.css"), /l2Yes/);
@@ -559,4 +560,111 @@ test("Level 1 is key-free: no reel KEY badges and no KEYS lamp", () => {
 
 test("EXCHANGE into the Top Glass unlocks from 3 Frogs (160) and up", () => {
   assert.match(src("banditFix.js"), /B\.exchangeMin = 160;/);
+});
+
+test("OLL-424: a completed Coin wheel forges a Bonus Coin but never jumps straight to the Big Wheel", () => {
+  const { game } = fresh(11);
+  let skillSeen = 0;
+  for (let i = 0; i < 4000; i++) {
+    game.state.coinDoor = 1;
+    game.state.phase = "idle";
+    game.spin("fun");
+    if (game.state.orb) game.orbStop(1);
+    if (game.state.phase === "skill") { skillSeen++; game.skillStop(0); }
+    if (game.state.phase === "feature") { game.state.feature = null; game.state.phase = "idle"; }
+    if (game.state.phase === "win") game.collectWin();
+    if (game.state.phase === "skill") { skillSeen++; game.skillStop(0); }
+    if (game.state.phase === "nudge") game.endNudges();
+    if (game.state.phase === "hold") game.cancelHold();
+    if (game.state.phase === "skill") { skillSeen++; game.skillStop(0); }
+  }
+  assert.equal(skillSeen, 0, "coin wheel must not open the Big Wheel directly");
+});
+
+// ===== OLL-424 bolt-on tests =====
+import fs from "node:fs";
+const boltonSrc = (f) => fs.readFileSync(new URL("./" + f, import.meta.url), "utf8");
+
+test("OLL-424: weighted 20-panel Big Wheel — 10,000 simulated spins on Classic", () => {
+  const w = C.bigWheelWeights("classic");
+  assert.equal(w.length, 20);
+  assert.equal(w.reduce((a, b) => a + b, 0), 1000);
+  const rnd = seeded(424);
+  const N = 10000, counts = new Array(20).fill(0);
+  for (let i = 0; i < N; i++) counts[C.pickBigWheelPanel("classic", rnd)]++;
+  const ids = C.BIG_WHEEL_PANEL_IDS, val = C.BIG_WHEEL_PANEL_VALUE;
+  const pct = (id) => 100 * counts[ids.indexOf(id)] / N;
+  const avg = counts.reduce((a, c, i) => a + c * val[i], 0) / N;
+  const out = { lottery: pct("lottery8000"), vip: pct("vip"), weekend: pct("weekend"), day: pct("day"), jackpot: pct("jackpot1000"), avg: +avg.toFixed(1), counts: Object.fromEntries(ids.map((id, i) => [id, counts[i]])) };
+  fs.writeFileSync("/workspace/ont_graft_bolton_2026-12-25/wheel_sim_10000.json", JSON.stringify(out, null, 2));
+  console.log("WHEEL SIM 10000", JSON.stringify(out));
+  assert.ok(out.lottery <= 0.7, "lottery " + out.lottery);
+  assert.ok(out.vip >= 0.2 && out.vip <= 1.1, "vip " + out.vip);
+  assert.ok(avg >= 170 && avg <= 220, "avg " + avg);
+  assert.equal(counts.filter((c) => c > 0).length >= 18, true);
+  // exact expectation from weights
+  const exact = w.reduce((a, x, i) => a + x * val[i], 0) / 1000;
+  assert.ok(Math.abs(exact - 190) < 1.5, "exact avg " + exact);
+});
+
+test("OLL-424: Tight Pub / Classic / Party presets behind the owner config", () => {
+  const { wallet } = fresh(5);
+  assert.equal(wallet.loadOwner().ratioPreset, "classic");
+  assert.equal(wallet.ratioConfig().boardRollCap, 5);
+  assert.equal(wallet.ratioConfig().gateBonus, 1000);
+  wallet.applyRatioPreset("tightPub");
+  let o = wallet.loadOwner();
+  assert.equal(o.ratioPreset, "tightPub"); assert.equal(o.holdChance, 22); assert.equal(o.nudgeChance, 18);
+  assert.equal(wallet.ratioConfig().boardRollCap, 4); assert.equal(wallet.ratioConfig().gateBonus, 500);
+  wallet.applyRatioPreset("party");
+  o = wallet.loadOwner();
+  assert.equal(o.ratioPreset, "party"); assert.equal(o.holdChance, 40);
+  assert.equal(wallet.ratioConfig().boardRollCap, 6); assert.equal(wallet.ratioConfig().gateBonus, 1500);
+  wallet.applyRatioPreset("nonsense");
+  assert.equal(wallet.loadOwner().ratioPreset, "party");
+  for (const id of ["tightPub", "classic", "party"]) assert.equal(C.bigWheelWeights(id).reduce((a, b) => a + b, 0), 1000);
+  const html = boltonSrc("index.html");
+  const panel = html.slice(html.indexOf('id="ownerPanel"'), html.indexOf('id="ownerNote"'));
+  assert.match(panel, /data-ratio="tightPub"/); assert.match(panel, /data-ratio="party"/);
+  assert.match(panel, /id="prizePoolBox"/);
+  assert.ok(html.indexOf('id="ownerPanel"') < html.indexOf('id="prizePoolBox"'), "pool sits inside the PIN owner panel");
+});
+
+test("OLL-424: private Pass Prize Pool awards + decrements when stocked, falls back to fun tokens when empty", () => {
+  function run(stock, passOn) {
+    const { wallet, game } = fresh(9);
+    const o = wallet.loadOwner(); o.passPrizesEnabled = passOn; o.prizePool = { day: stock, weekend: stock, vip: stock }; wallet.saveOwner(o);
+    game.triggerFeature("owner");
+    game.state.phase = "skill";
+    const tiers = Array.from({ length: 20 }, () => ({ label: "x", name: "x", kind: "boost", amount: 50, spins: 0, jackpot: false, edge: true }));
+    tiers[5] = { label: "DAY PASS", name: "DAY PASS", kind: "pass", amount: 300, pass: "day", passName: "DAY PASS", spins: 0, jackpot: false, edge: true };
+    game.state.skill = { tiers, finale: true, reason: "jackpot" };
+    const r = game.skillStop(5);
+    return { r, pool: wallet.loadOwner().prizePool };
+  }
+  let x = run(2, true);
+  assert.equal(x.r.passAwarded, "DAY PASS"); assert.equal(x.pool.day, 1); assert.equal(x.r.amount, 300);
+  x = run(0, true);
+  assert.equal(x.r.passAwarded, null); assert.equal(x.r.passLocked, true); assert.equal(x.r.amount, 300); assert.equal(x.pool.day, 0);
+  x = run(3, false);
+  assert.equal(x.r.passAwarded, null); assert.equal(x.pool.day, 3, "locked passes never drain the pool");
+  // zero pool text in player-facing markup outside the owner panel
+  const html = boltonSrc("index.html");
+  const a = html.indexOf('id="ownerOverlay"'), b = html.indexOf("</fieldset>", html.indexOf('id="prizePoolBox"'));
+  const outside = html.slice(0, a) + html.slice(b);
+  assert.doesNotMatch(outside, /prize pool|Prize Pool|stock/i);
+  for (const f of ["banditFix.js", "bigWheel.js", "app.js"]) assert.doesNotMatch(boltonSrc(f), /prize pool|Prize Pool/i, f);
+});
+
+test("OLL-424: clockwise garden path, giant wheel zoom, weighted pick wired, gate bonus from preset", () => {
+  assert.match(boltonSrc("gardenPath.js"), /var dir = fb\.t\[0\] > 0 \? -1 : 1;/);
+  assert.match(boltonSrc("bigWheel.js"), /var ZOOM = 2\.0;/);
+  assert.match(boltonSrc("bigWheel.js"), /pickBigWheelPanel\(preset, Math\.random\)/);
+  const fix = boltonSrc("banditFix.js");
+  assert.match(fix, /ratioCfg\(\)\.gateBonus/);
+  assert.doesNotMatch(fix, /addPot\(5000\)/);
+  assert.match(fix, /WHEEL GATE HIT!/);
+  assert.match(fix, /BANK POT/);
+  assert.match(fix, /BANKED AUTOMATICALLY/);
+  assert.match(boltonSrc("ontGraftCore.js"), /The Level 3 Big Wheel is reached only by a dice roll onto WHEEL GATE/);
 });
