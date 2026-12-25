@@ -346,7 +346,7 @@
     var gotKey3 = false;
     if (st.phase !== "feature" && st.phase !== "skill") gotKey3 = maybeReelKey();
     if (gotKey3 && st.phase !== "feature" && st.phase !== "skill") { keysToBoard(); return; }
-    if (st.phase === "feature") { startBoard(st.feature && st.feature.reason === "bonus" ? "3 GRAFT BONUS!" : "TRAIL COMPLETE!"); note("TRIGGER core"); return; }
+    if (st.phase === "feature") { startBoard(st.feature && st.feature.reason === "bonus" ? "3 GRAFT BONUS!" : "TRAIL COMPLETE!"); note("TRIGGER core"); if (window.OntGraftRealBandit && OntGraftRealBandit.afterBase) { try { OntGraftRealBandit.afterBase(res); } catch (eRb) {} } return; }
     if (st.phase === "skill") return;
     var sum = pipSum();
     var trail = spinHeld ? Math.min(12, (B.trailShown || 0) + sum) : sum;
@@ -371,6 +371,7 @@
     else if (st.phase === "hold") st.message = "HOLDS! TAP HOLD 1, 2 OR 3 — THEN START";
     else st.message = "PULL ARM OR TAP START";
     note("BASE " + st.phase + " trail " + st.trail);
+    if (window.OntGraftRealBandit && OntGraftRealBandit.afterBase) { try { OntGraftRealBandit.afterBase(res); } catch (eRb) {} }
   }
 
   // ---------- feature board ----------
@@ -749,11 +750,22 @@
     b.passedGate = false;
     UI.render(); paint();
   }
+  function continueHilo() {
+    var b = B.board;
+    if (!b || B.busy || b.mode !== "hilo") return;
+    b.mode = "ready";
+    document.body.classList.remove("bfDeath");
+    game.state.message = "HI-LO WIN KEPT — COLLECT OR ROLL DICE";
+    note("HILO continue");
+    UI.render(); paint();
+  }
+  B.continueHilo = continueHilo;
   function hiLo(dir) {
     var b = B.board; if (!b || B.busy) return;
     if (b.mode !== "death" && b.mode !== "hilo") return;
-    var death = b.mode === "death";
-    var from = death ? B.deathFrom : b.dice;
+    // OLL-430: "death" = first forced Dice with Death guess; "hilo" = survived, streak still open.
+    var death = b.mode === "death" || b.mode === "hilo";
+    var from = b.mode === "death" ? B.deathFrom : b.dice;
     var next = 1 + Math.floor(Math.random() * 6), tries = 0;
     while (next === from && tries++ < 12) next = 1 + Math.floor(Math.random() * 6);
     if (B.forceNext) { next = B.forceNext; B.forceNext = 0; }
@@ -764,9 +776,11 @@
       var win = dir === "hi" ? next > from : next < from;
       if (win) {
         pitchWin("hilo");
-        b.mode = "ready"; document.body.classList.remove("bfDeath");
-        game.state.message = (death ? "SURVIVED! " : "HI-LO WIN! ") + from + " → " + next + " — COLLECT OR ROLL DICE";
-        note("HILO win");
+        // Stay in the gamble: keep guessing HI/LO, or press PLAY / pull the arm to continue the board.
+        b.mode = "hilo"; B.deathFrom = next;
+        document.body.classList.add("bfDeath");
+        game.state.message = "SURVIVED! " + from + " → " + next + " — KEEP GUESSING HI/LO OR PRESS PLAY TO CONTINUE";
+        note("HILO win streak");
       } else if (death && b.tea) {
         b.tea = false; b.mode = "ready"; document.body.classList.remove("bfDeath");
         game.state.message = from + " → " + next + " … ☕ TEA BREAK SAVED YOU!";
@@ -1157,7 +1171,9 @@
       setBtn("hold1", true, "LO ▼"); $("hold1").classList.add("mf-lo");
       setBtn("hold2", false, "HOLD 3");
       setBtn("collectBtn", false, "COLLECT"); setBtn("exchangeBtn", false, "EXCHANGE"); setBtn("cancelBtn", false, "CANCEL");
-      setStart(false, "ROLL", "DICE");
+      // First guess is forced. After a win, green PLAY continues the board.
+      if (s === "BOARD_HILO") setStart(true, "PLAY", "CONTINUE");
+      else setStart(false, "ROLL", "DICE");
     }
     if (s !== "BOARD_READY") $("collectBtn").classList.remove("bfBankPot");
     if (s === "BOARD_READY" && B.board && !B.busy) {
@@ -1171,7 +1187,7 @@
     paintForeman();
     syncHiloFlash();
     var lever = $("lever");
-    var leverOk = s === "BASE_IDLE" || s === "BASE_HOLD" || s === "BOARD_READY" || s === "BASE_WIN_CHOICE" || s === "FINE_GAMBLE" || s === "MYSTERY_SLAM";
+    var leverOk = s === "BASE_IDLE" || s === "BASE_HOLD" || s === "BOARD_READY" || s === "BASE_WIN_CHOICE" || s === "FINE_GAMBLE" || s === "MYSTERY_SLAM" || s === "BOARD_HILO";
     lever.classList.toggle("disabled", !leverOk);
     paintTiles(); paintStrip(); syncView();
     if (B.board && !B.busy) showDice(B.board.mode === "death" ? B.deathFrom : B.board.dice);
@@ -1183,8 +1199,9 @@
       ml.textContent = s === "DICE_WITH_DEATH" ? "HI / LO" : "1–6 DICE";
     }
     var m = $("message");
-    if (s === "BASE_IDLE" && /press s|pull the lever|nudges|^$/i.test((m.textContent || "").trim())) m.textContent = "PULL ARM OR TAP START";
-    if (/nudge/i.test(m.textContent)) m.textContent = "PULL ARM OR TAP START";
+    if (s === "BASE_IDLE" && /press s|pull the lever|nudges|^$/i.test((m.textContent || "").trim()) && !(window.OntGraftRealBandit && OntGraftRealBandit.nudgeMsgGuard())) m.textContent = "PULL ARM OR TAP START";
+    if (/nudge/i.test(m.textContent) && !(window.OntGraftRealBandit && OntGraftRealBandit.nudgeMsgGuard())) m.textContent = "PULL ARM OR TAP START";
+    if (window.OntGraftRealBandit && OntGraftRealBandit.paint) { try { OntGraftRealBandit.paint(); } catch (eRb) {} }
     if (phase() !== "skill") m.hidden = false;
     if (!document.body.classList.contains("showGlass")) fitReels();
     placeSpring();
@@ -1204,13 +1221,16 @@
   new MutationObserver(placeSpring).observe($("lever"), { attributes: true, attributeFilter: ["aria-valuenow", "class"] });
 
   // ---------- input: capture everything on the deck, arm and reels ----------
+  B.repaint = function () { UI.render(); paint(); };
   function act(id) {
+    if (window.OntGraftRealBandit && OntGraftRealBandit.act) { var rbHandled = false; try { rbHandled = OntGraftRealBandit.act(id); } catch (eRb) {} if (rbHandled) { UI.render(); paint(); return; } }
     var s = uiState();
     if (id === "spinBtn") {
+      if (s === "BOARD_HILO") return continueHilo();
       if (s === "FINE_GAMBLE") return lockFine();
       if (s === "MYSTERY_SLAM") return lockMystery();
       if (s === "BOARD_READY") return rollBoard();
-      if (s === "BASE_WIN_CHOICE") { game.collectWin(); UI.render(); paint(); baseSpin(); return; }
+      if (s === "BASE_WIN_CHOICE") { var wc2 = winAmount(); game.collectWin(); UI.render(); paint(); baseSpin(); return; }
       if (s === "BASE_IDLE" || s === "BASE_HOLD") return baseSpin();
       return;
     }
@@ -1222,8 +1242,8 @@
     }
     if (id === "cancelBtn" && s === "BASE_HOLD") { game.cancelHold(); UI.render(); paint(); return; }
     if (id === "collectBtn") {
-      if (s === "BOARD_READY") return collectBoard();
-      if (s === "BASE_WIN_CHOICE") { game.collectWin(); game.state.message = "PULL ARM OR TAP START"; UI.render(); paint(); return; }
+      if (s === "BOARD_READY") { var bp = pot(); collectBoard(); if (window.OntGraftRealBandit && OntGraftRealBandit.boardCollected) { try { OntGraftRealBandit.boardCollected(bp); } catch (eRb) {} UI.render(); paint(); } return; }
+      if (s === "BASE_WIN_CHOICE") { var wc = winAmount(); game.collectWin(); game.state.message = "PULL ARM OR TAP START"; if (window.OntGraftRealBandit && OntGraftRealBandit.winCollected) { try { OntGraftRealBandit.winCollected(wc); } catch (eRb) {} } UI.render(); paint(); return; }
       return;
     }
     if (id === "exchangeBtn" && s === "BASE_WIN_CHOICE") {
@@ -1261,7 +1281,7 @@
     if (!(e.target.closest && e.target.closest("#lever"))) return;
     e.stopImmediatePropagation();
     var s = uiState();
-    drag = { y: e.clientY, ok: s === "BASE_IDLE" || s === "BASE_HOLD" || s === "BOARD_READY" || s === "BASE_WIN_CHOICE" || s === "FINE_GAMBLE" || s === "MYSTERY_SLAM", p: 0 }; // OLL-422: Level 2 arm also locks YES/NO + ON'T BLAG
+    drag = { y: e.clientY, ok: s === "BASE_IDLE" || s === "BASE_HOLD" || s === "BOARD_READY" || s === "BASE_WIN_CHOICE" || s === "FINE_GAMBLE" || s === "MYSTERY_SLAM" || s === "BOARD_HILO", p: 0 }; // OLL-422: Level 2 arm also locks YES/NO + ON'T BLAG
     try { leverEl.setPointerCapture(e.pointerId); } catch (x) {}
     leverEl.classList.add("pulled");
   }, true);
@@ -1311,11 +1331,13 @@
     })(t0);
     if (!d.ok || !d.fired) return;
     var s = uiState();
+    if (window.OntGraftRealBandit && OntGraftRealBandit.lever) { var rbL = false; try { rbL = OntGraftRealBandit.lever(); } catch (eRb) {} if (rbL) { UI.render(); paint(); return; } }
     setTimeout(function () {
-      if (s === "FINE_GAMBLE") lockFine();
+      if (s === "BOARD_HILO") continueHilo();
+      else if (s === "FINE_GAMBLE") lockFine();
       else if (s === "MYSTERY_SLAM") lockMystery();
       else if (s === "BOARD_READY") rollBoard();
-      else if (s === "BASE_WIN_CHOICE") { game.collectWin(); UI.render(); paint(); baseSpin(); }
+      else if (s === "BASE_WIN_CHOICE") { var wc3 = winAmount(); game.collectWin(); UI.render(); paint(); baseSpin(); }
       else if (s === "BASE_IDLE" || s === "BASE_HOLD") baseSpin();
     }, 120);
   }

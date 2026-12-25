@@ -1,0 +1,68 @@
+/* ===== OLL-431: Nudge Bank, Hold After Win, Cash Repeater, Cash & Feature Ladders (JS47) ===== */
+
+/* Twin-row backlit pub-glass ladders in the empty Level 1 glass above the reels. Hidden on Level 2 / Big Wheel. */
+#rbLadderPanel { display: none; }
+body.rbLadders:not(.showGlass) #banditStage > #rbLadderPanel {
+  display: flex; flex-direction: column; justify-content: center; gap: 5px;
+  flex: 0 0 auto; margin: 6px 2px 6px; padding: 6px 7px; border-radius: 10px; box-sizing: border-box;
+  background: linear-gradient(180deg, #2a0d05 0%, #451408 50%, #2a0d05 100%);
+  border: 1.5px solid #c8922e; box-shadow: inset 0 0 10px rgba(255,150,40,.35), 0 0 6px rgba(255,170,60,.25);
+  position: relative; z-index: 2;
+}
+body.showGlass #rbLadderPanel, #rbLadderPanel[hidden] { display: none !important; }
+.rbLadder { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.rbLadTitle { flex: 0 0 40px; font: 900 10px/1 Arial, sans-serif; letter-spacing: .4px; text-align: center; color: #ffe7a0; text-shadow: 0 0 4px #ff9a2a; white-space: nowrap; }
+.rbRungs { flex: 1 1 auto; display: flex; flex-direction: row-reverse; gap: 4px; min-width: 0; }
+.rbRungs i {
+  flex: 1 1 0; min-width: 0; height: 22px; display: flex; align-items: center; justify-content: center;
+  font: 900 12px/1 Arial, sans-serif; font-style: normal; white-space: nowrap;
+  color: #9a6430; background: linear-gradient(180deg, #3a1408, #240a04);
+  border: 1px solid #6a3a12; border-radius: 5px;
+}
+.rbRungs i.on { color: #2a1200; background: linear-gradient(180deg, #fff1b0, #ffb52e 55%, #f08a10); border-color: #ffe08a; box-shadow: 0 0 7px #ffb52e, inset 0 0 3px #fff6d0; }
+.rbLadder-feat .rbRungs i.on { color: #03240c; background: linear-gradient(180deg, #c8ffb0, #4fe06a 55%, #1fa83e); border-color: #b8ffc8; box-shadow: 0 0 7px #4fe06a; }
+.rbLadder.rbTopFlash { animation: rbTop .25s steps(2) 5; }
+@keyframes rbTop { 50% { filter: brightness(1.6); } }
+
+#message.rbWithLamp { padding-right: 92px !important; }
+#rbNudgeLamp {
+  position: absolute; z-index: 6;
+  padding: 3px 7px; border-radius: 6px; white-space: nowrap;
+  font: 900 11px/1 Arial, sans-serif; color: #2a1200;
+  background: linear-gradient(180deg, #fff1b0, #ffb52e 60%, #f08a10);
+  border: 1px solid #ffe08a; box-shadow: 0 0 10px #ffb52e;
+}
+#rbNudgeLamp[hidden] { display: none !important; }
+
+body.banditFit .btn.hold.rbNudgeLit { background: linear-gradient(180deg, #ffd36a, #f59a12 60%, #b8640a) !important; border-color: #ffe7a0 !important; box-shadow: 0 0 12px #ffb52e, inset 0 0 6px #fff3c0 !important; animation: rbFlash .55s steps(2) infinite; }
+body.banditFit .btn.hold.rbNudgeLit .mfMain { color: #2a1200 !important; font-weight: 900; font-size: 13px; }
+body.banditFit .btn.hold.rbHawLit { background: linear-gradient(180deg, #ffe08a, #ffb52e 60%, #c8740a) !important; border-color: #fff1b0 !important; box-shadow: 0 0 12px #ffc84a !important; animation: rbFlash .45s steps(2) infinite; }
+body.banditFit .btn.hold.rbHawLit .mfMain { color: #2a1200 !important; }
+body.banditFit .btn.hold.rbHawLit.on { outline: 3px solid #fff; }
+@keyframes rbFlash { 50% { filter: brightness(.78); } }
+body.banditFit #spinBtn.rbRepStop { background: linear-gradient(180deg, #ff6a5a, #d81e1e 60%, #8a0a0a) !important; }
+
+#rbRepeater {
+  position: absolute; left: 4px; right: 4px; top: auto; bottom: 152px; z-index: 9;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 5px 8px 5px; border-radius: 12px; box-sizing: border-box;
+  background: radial-gradient(ellipse at 50% 0%, #5a1a0a, #240806 70%);
+  border: 2px solid #e0aa3e; box-shadow: 0 0 18px rgba(255,170,60,.55), inset 0 0 14px rgba(255,140,40,.35);
+}
+#rbRepeater[hidden] { display: none !important; }
+.rbRepTitle { font: 900 15px/1 Georgia, serif; letter-spacing: 1px; color: #ffe7a0; text-shadow: 0 0 8px #ff9a2a, 0 2px 0 #5a1a00; }
+.rbRepLamps { display: flex; gap: 14px; width: 100%; justify-content: center; }
+.rbLamp {
+  flex: 1 1 0; max-width: 150px; height: 46px; border-radius: 50% / 42%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  border: 3px solid #7a5a20; background: radial-gradient(circle at 50% 35%, #3a2410, #1a0c04 75%);
+  color: #6a4a2a; font-family: Arial, sans-serif; padding: 0;
+}
+.rbLamp b { font-size: 22px; line-height: 1; font-weight: 900; }
+.rbLamp small { font-size: 9px; font-weight: 900; letter-spacing: .5px; }
+.rbYes.lit { background: radial-gradient(circle at 50% 35%, #eaffd0, #5cf06a 45%, #159a2e 80%); color: #04240a; border-color: #d8ffc0; box-shadow: 0 0 22px #5cf06a, inset 0 0 10px #fff; }
+.rbNo.lit { background: radial-gradient(circle at 50% 35%, #ffe0d8, #ff5a4a 45%, #b01010 80%); color: #2a0202; border-color: #ffd0c8; box-shadow: 0 0 22px #ff5a4a, inset 0 0 10px #fff; }
+.rbRepFoot { font: 900 11px/1 Arial, sans-serif; color: #ffe7a0; letter-spacing: .5px; white-space: nowrap; }
+
+body.banditFit #spinBtn.rbRepStop .startWord { font-size: 15px !important; }
+body.banditFit #spinBtn.rbRepStop .spinSub { font-size: 10px !important; }

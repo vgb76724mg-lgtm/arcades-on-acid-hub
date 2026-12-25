@@ -71,29 +71,59 @@
     svg.setAttribute("width", W); svg.setAttribute("height", H);
 
     var small = H < 380;
-    var peekW = Math.max(24, Math.min(34, W * 0.085));
     var mO = 4;                          // outer margin
-    var mTop = Math.max(24, Math.min(30, H * 0.075));                       // room above the top kerb for the WHEEL GATE arch crown
-    var kw = Math.max(4.5, Math.min(7, W * 0.02)); // path thickness target
-    var pw = Math.max(46, Math.min(70, Math.min(W, H) * 0.19));
-    var x0 = peekW + mO, x1 = W - mO, y0 = mTop, y1 = H - mO;
-    // centre-line box
+    // OLL-430: feature lamps move to a slim horizontal bar across the very top of the glass,
+    // so the loop can use the full width. Bar sits above the WHEEL GATE arch crown.
+    // OLL-430: the JACKPOT / 8,000 / LOTTERY / +3 SPINS lamp bar is removed entirely (Gavin: "Remove this bar thing").
+    var mTop = Math.max(16, Math.min(22, H * 0.05));   // room above the top kerb for the WHEEL GATE arch crown only
+    var kw = Math.max(4.5, Math.min(7, W * 0.02)); // kerb thickness
+    // path thickness: side tiles are only as wide as the path, so give long labels (MAINTENANCE!) room
+    var pw = Math.max(50, Math.min(78, Math.min(W * 0.215, H * 0.17)));
+    var x0 = mO, x1 = W - mO, y0 = mTop, y1 = H - mO;
+    // centre-line box, symmetric left/right
     var cl = x0 + kw + pw / 2, cr = x1 - kw - pw / 2, ct = y0 + kw + pw / 2, cb = y1 - kw - pw / 2;
     var cx = (cl + cr) / 2, cy = (ct + cb) / 2, rx = (cr - cl) / 2, ry = (cb - ct) / 2;
-    var n = 3.1; // superellipse exponent: rounded, softly rectangular loop (organic, not stiff)
-    var wob = 0.05;
+    // rounded-rectangle loop (wide pub feature-board), corner radius modest so sides stay straight
+    var rad = Math.max(26, Math.min(rx, ry) * 0.42);
+    rad = Math.min(rad, rx * 0.9, ry * 0.9);
 
-    function centre(t) {
-      var c = Math.cos(t), s = Math.sin(t);
-      var w = 1 + wob * Math.sin(3 * t + 0.6) + 0.018 * Math.sin(5 * t + 1.9);
-      var x = Math.sign(c) * Math.pow(Math.abs(c), 2 / n) * rx * w;
-      var y = Math.sign(s) * Math.pow(Math.abs(s), 2 / n) * ry * w;
-      // gentle sideways sway on the long sides
-      x += rx * 0.025 * Math.sin(2 * t);
-      return [cx + x, cy + y];
+    // Build clockwise centre-line samples starting at bottom centre, heading LEFT.
+    function roundedRectSamples(nSamp) {
+      var L = cx - rx, R = cx + rx, T = cy - ry, Bt = cy + ry, r = rad;
+      var segs = [];
+      function line(ax, ay, bx, by) {
+        var len = Math.hypot(bx - ax, by - ay);
+        segs.push({ len: len, at: function (u) { return [ax + (bx - ax) * u, ay + (by - ay) * u]; } });
+      }
+      function arc(ccx, ccy, a0, a1) {
+        var len = Math.abs(a1 - a0) * r;
+        segs.push({ len: len, at: function (u) { var a = a0 + (a1 - a0) * u; return [ccx + r * Math.cos(a), ccy + r * Math.sin(a)]; } });
+      }
+      // y-down: increasing angle is clockwise
+      line(cx, Bt, L + r, Bt);
+      arc(L + r, Bt - r, Math.PI / 2, Math.PI);
+      line(L, Bt - r, L, T + r);
+      arc(L + r, T + r, Math.PI, Math.PI * 1.5);
+      line(L + r, T, R - r, T);
+      arc(R - r, T + r, Math.PI * 1.5, Math.PI * 2);
+      line(R, T + r, R, Bt - r);
+      arc(R - r, Bt - r, 0, Math.PI / 2);
+      line(R - r, Bt, cx, Bt);
+      var total = segs.reduce(function (a, s) { return a + s.len; }, 0);
+      var out = [];
+      for (var k = 0; k < nSamp; k++) {
+        var d = total * k / nSamp;
+        var acc = 0, chosen = segs[segs.length - 1], u = 1;
+        for (var q = 0; q < segs.length; q++) {
+          if (d <= acc + segs[q].len || q === segs.length - 1) { chosen = segs[q]; u = segs[q].len ? (d - acc) / segs[q].len : 0; break; }
+          acc += segs[q].len;
+        }
+        out.push(chosen.at(Math.max(0, Math.min(1, u))));
+      }
+      return out;
     }
     var M = 1440, pts = [], i;
-    for (i = 0; i < M; i++) pts.push(centre(2 * Math.PI * i / M));
+    pts = roundedRectSamples(M);
     // arc length
     var cum = [0];
     for (i = 1; i <= M; i++) {
@@ -121,8 +151,8 @@
     function off(fr, d) { return [fr.p[0] + fr.n[0] * d, fr.p[1] + fr.n[1] * d]; }
 
     // direction: START at bottom, travel to the LEFT then up the left side (clockwise)
-    var sBot = null, best = -1e9;
-    for (i = 0; i < M; i++) { var tt = 2 * Math.PI * i / M; if (Math.sin(tt) > 0.999 && pts[i][1] > best) { best = pts[i][1]; sBot = cum[i]; } }
+    // OLL-430: samples start at bottom centre heading left, so tile 1 (START) is centred on the bottom edge.
+    var sBot = cum[0];
     var fb = frame(sBot + 0.01);
     // OLL-424: CLOCKWISE like classic UK pub boards and the START arrow: START (bottom) -> LEFT -> up the left side
     // -> across WHEEL GATE at the top -> down the right side -> back to START.
@@ -267,11 +297,12 @@
       inner.style.setProperty("right", "auto", "important");
       inner.style.setProperty("bottom", "auto", "important");
     }
-    // peek wheel hugs the left strip
+    // OLL-430: remove the feature lamp bar completely — no left box, no top strip.
     var peek = document.getElementById("gbPeek");
     if (peek) {
-      peek.style.setProperty("left", "0px", "important");
-      peek.style.setProperty("width", f(peekW + pw * 0.55) + "px", "important");
+      peek.hidden = true;
+      peek.style.setProperty("display", "none", "important");
+      peek.setAttribute("aria-hidden", "true");
     }
     layoutPeek();
     grid.dataset.gpBuilt = W + "x" + H;
@@ -282,18 +313,33 @@
     if (!peek) return;
     var wedges = [].slice.call(peek.querySelectorAll(".gbWedge"));
     if (!wedges.length) return;
-    var ph = peek.clientHeight || 1;
-    // order top->bottom as currently stacked
-    wedges.sort(function (a, b) { return a.getBoundingClientRect().top - b.getBoundingClientRect().top; });
-    var fs = ph < 200 ? 6.2 : 7.2;
-    wedges.forEach(function (w) { w.style.setProperty("font-size", fs + "px", "important"); w.style.setProperty("letter-spacing", "0px", "important"); });
-    var lens = wedges.map(function (w) { return w.getBoundingClientRect().height; });
-    var sum = lens.reduce(function (a, b) { return a + b; }, 0);
-    var gap = Math.max(3, (ph * 0.92 - sum) / (wedges.length + 1));
-    var y = Math.max(2, (ph - sum - gap * (wedges.length - 1)) / 2);
+    var order = { w1: 0, w2: 1, w3: 2, w4: 3, w5: 4 };
+    wedges.sort(function (a, b) {
+      var ia = 9, ib = 9;
+      Object.keys(order).forEach(function (k) { if (a.classList.contains(k)) ia = order[k]; if (b.classList.contains(k)) ib = order[k]; });
+      return ia - ib;
+    });
+    var n = wedges.length;
+    var fs = (peek.clientWidth || 280) < 300 ? 7.2 : 8.2;
     wedges.forEach(function (w, i) {
-      w.style.setProperty("top", f(y / ph * 100) + "%", "important");
-      y += lens[i] + gap;
+      w.style.setProperty("position", "absolute", "important");
+      w.style.setProperty("top", "50%", "important");
+      w.style.setProperty("bottom", "auto", "important");
+      w.style.setProperty("transform", "translateY(-50%)", "important");
+      w.style.setProperty("left", f((i + 0.5) / n * 100) + "%", "important");
+      w.style.setProperty("right", "auto", "important");
+      w.style.setProperty("width", f(100 / n - 2.4) + "%", "important");
+      w.style.setProperty("margin-left", f(-(100 / n - 2.4) / 2) + "%", "important");
+      w.style.setProperty("height", "auto", "important");
+      w.style.setProperty("font-size", fs + "px", "important");
+      w.style.setProperty("letter-spacing", "0px", "important");
+      w.style.setProperty("white-space", "nowrap", "important");
+      w.style.setProperty("writing-mode", "horizontal-tb", "important");
+      w.style.setProperty("padding", "2px 1px", "important");
+    });
+    var bulbs = [].slice.call(peek.querySelectorAll(".gbBulb"));
+    bulbs.forEach(function (b) {
+      b.style.setProperty("display", "none", "important");
     });
   }
 

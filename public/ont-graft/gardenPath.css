@@ -107,3 +107,10 @@ body.banditFit #banditStage .loopGrid.gbGarden .gpSlab.gpHere { filter: url(#gpG
 .prizeLadder .tier.lens.k-lottery b { white-space: normal; }
 body.banditFit #banditStage .loopGrid.gbGarden .gpLab .gpDelta { color: #3a1c00; text-shadow: 0 0 2px rgba(255,248,220,.8); font-size: 1em; }
 body.banditFit #banditStage .loopGrid.gbGarden .gp-pint .gpDelta { color: #3a1c00; }
+
+/* ===== OLL-430: JACKPOT / 8,000 TKNS / LOTTERY / +3 SPINS lamp bar removed completely from Level 2 ===== */
+body.banditFit #banditStage .loopGrid.gbGarden .gbPeek,
+body.banditFit #banditStage .loopGrid .gbPeek {
+  display: none !important;
+  visibility: hidden !important;
+}
