@@ -1,0 +1,92 @@
+/* Arcades on Acid — shared Owner Acid Wallet pill + drawer (25 Dec 2026, local build, credit: JS47) */
+.aw-pill-slot { display: inline-flex; min-width: 0; }
+#hubProfileChip.aw-replaced-profile { display: none !important; }
+.aw-pill {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; max-width: 150px; padding: 3px 10px 3px 4px;
+  border-radius: 999px; border: 2px solid #ffd23f; background: linear-gradient(160deg, #241a52, #0d1f3d); color: #fff;
+  font: inherit; font-weight: 900; cursor: pointer; box-shadow: 0 0 10px rgba(255, 79, 154, .45), 0 0 18px rgba(255, 210, 63, .25);
+  animation: awGlow 2.6s ease-in-out infinite;
+}
+.aw-pill.aw-owner { border-color: #ffe066; background: linear-gradient(160deg, #3a2360, #14264a); }
+@keyframes awGlow { 0%, 100% { box-shadow: 0 0 8px rgba(255, 79, 154, .4), 0 0 14px rgba(255, 210, 63, .22); } 50% { box-shadow: 0 0 14px rgba(255, 79, 154, .75), 0 0 26px rgba(255, 210, 63, .55); } }
+@media (prefers-reduced-motion: reduce) { .aw-pill { animation: none; } }
+.aw-pill:active { transform: translateY(1px); }
+.aw-pill-av { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 2px solid #ffe066; flex: 0 0 auto; background: #2a1a55; }
+.aw-pill-ico { font-size: 18px; line-height: 1; padding-left: 6px; }
+.aw-pill-txt { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.05; min-width: 0; }
+.aw-pill-name { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 96px; }
+.aw-pill:not(.aw-owner) .aw-pill-name { font-size: 13px; padding: 4px 2px 4px 0; }
+.aw-pill-bal { font-size: 12.5px; color: #b6ff6a; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.aw-pill-bal small { font-size: 9px; letter-spacing: .06em; color: #e8ffd0; }
+
+html.aw-open, html.aw-open body { overflow: hidden; }
+.aw-layer { position: fixed; inset: 0; z-index: 240; background: rgba(4, 2, 12, .72); display: flex; align-items: center; justify-content: center; padding: 10px; box-sizing: border-box; }
+.aw-layer[hidden] { display: none; }
+.aw-card {
+  width: min(380px, 100%); max-height: calc(100dvh - 20px); overflow: hidden; box-sizing: border-box;
+  padding: 12px 14px 10px; border-radius: 22px; color: #fff; text-align: center;
+  background: linear-gradient(165deg, #241a52, #0e0b22 70%); border: 3px solid #ffd23f;
+  box-shadow: 0 0 34px rgba(255, 200, 61, .35), 0 16px 44px rgba(0, 0, 0, .65);
+  display: flex; flex-direction: column; gap: 9px;
+}
+.aw-card-owner { border-color: #ffe066; }
+.aw-head { display: flex; align-items: center; justify-content: space-between; }
+.aw-head h2 { margin: 0; font-size: 19px; color: #ffd23f; letter-spacing: .04em; }
+.aw-close { width: 38px; height: 38px; border-radius: 50%; border: 2px solid #fff; background: rgba(0, 0, 0, .5); color: #fff; font-size: 17px; font-weight: 900; cursor: pointer; }
+.aw-id { display: flex; align-items: center; gap: 12px; text-align: left; }
+.aw-av-wrap { position: relative; flex: 0 0 auto; }
+.aw-av { width: 92px; height: 92px; border-radius: 50%; object-fit: cover; border: 3px solid #ffe066; box-shadow: 0 0 18px rgba(255, 210, 63, .55); display: block; background: #2a1a55; }
+.aw-crown { position: absolute; top: -12px; right: -6px; font-size: 26px; transform: rotate(18deg); filter: drop-shadow(0 2px 2px #000); }
+.aw-av-guest { width: 76px; height: 76px; border-radius: 50%; border: 3px dashed #18c3b8; display: flex; align-items: center; justify-content: center; background: #0b2a3a; }
+.aw-guest-ico { font-size: 34px; }
+.aw-id-txt { min-width: 0; flex: 1 1 auto; }
+.aw-kicker { font-size: 11px; font-weight: 900; letter-spacing: .14em; color: #9fe8ff; }
+.aw-name { font-size: 28px; font-weight: 900; line-height: 1.1; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.aw-owner-badge { font-size: 12px; font-weight: 900; letter-spacing: .06em; padding: 3px 8px; border-radius: 999px; color: #3a2208; background: linear-gradient(180deg, #ffe066, #ffb300); white-space: nowrap; }
+.aw-guest-sub { font-size: 13px; opacity: .8; font-weight: 700; }
+.aw-medals { display: flex; gap: 5px; margin-top: 6px; flex-wrap: wrap; }
+.aw-medal { font-size: 11px; font-weight: 900; padding: 3px 7px; border-radius: 8px; background: rgba(255, 210, 63, .16); border: 1.5px solid #ffd23f; color: #ffe9a3; white-space: nowrap; }
+.aw-medal-empty { opacity: .35; border-style: dashed; min-width: 22px; text-align: center; }
+.aw-balance-card { padding: 8px 10px 7px; border-radius: 16px; background: radial-gradient(ellipse at 50% 0%, #2f5a1e, #0c1d12 75%); border: 2px solid #7cf06b; }
+.aw-balance { font-size: 46px; font-weight: 900; line-height: 1; color: #b6ff6a; letter-spacing: .01em; font-variant-numeric: tabular-nums; text-shadow: 0 0 18px rgba(124, 240, 107, .55); }
+.aw-balance-lbl { font-size: 12px; font-weight: 900; letter-spacing: .18em; color: #e8ffd0; margin-top: 2px; }
+.aw-fine { font-size: 10.5px; font-weight: 800; letter-spacing: .08em; color: #ffd9ec; margin-top: 3px; }
+.aw-pass { padding: 7px 8px; border-radius: 12px; font-size: 12.5px; font-weight: 900; letter-spacing: .03em; color: #3a2208; background: linear-gradient(90deg, #ffb300, #ffe066, #ffb300); box-shadow: 0 0 14px rgba(255, 210, 63, .45); }
+.aw-pass-guest { color: #d8f6ff; background: #0b2a3a; border: 2px solid #18c3b8; box-shadow: none; }
+.aw-owner-ctrls { padding: 8px; border-radius: 14px; border: 2px dashed rgba(255, 210, 63, .6); display: flex; flex-direction: column; gap: 6px; }
+.aw-ctrls-title { font-size: 12px; font-weight: 900; color: #ffd23f; letter-spacing: .06em; }
+.aw-btn { min-height: 42px; padding: 6px 12px; border-radius: 12px; border: 2px solid #18c3b8; background: #0b2a3a; color: #d8f6ff; font: inherit; font-weight: 900; font-size: 14px; cursor: pointer; }
+.aw-btn-gold { border-color: #fff3a0; background: linear-gradient(180deg, #ffe066, #ff9f1c); color: #2a1400; box-shadow: 0 3px 0 #8a4b00; }
+.aw-btn-dim { border-color: #8a86a8; color: #cfcbe6; }
+.aw-btn:active { transform: translateY(1px); }
+.aw-row { display: flex; gap: 6px; }
+.aw-row .aw-btn { flex: 1 1 0; }
+.aw-row input { flex: 1 1 auto; min-width: 0; box-sizing: border-box; font-size: 18px; padding: 8px 10px; border-radius: 12px; border: 3px solid #18c3b8; min-height: 44px; }
+.aw-hint { font-size: 11px; opacity: .78; font-weight: 700; line-height: 1.25; }
+.aw-back { width: 100%; }
+.aw-guest-form { text-align: left; }
+.aw-guest-form label { display: block; font-weight: 800; font-size: 13px; margin-bottom: 4px; }
+.aw-pin-toggle { align-self: center; background: none; border: none; color: #9fe8ff; text-decoration: underline; font: inherit; font-size: 13px; cursor: pointer; padding: 4px 8px; opacity: .85; }
+.aw-pin-row[hidden] { display: none; }
+.aw-msg { min-height: 0; font-size: 13px; font-weight: 800; line-height: 1.25; }
+.aw-msg:empty { display: none; }
+.aw-msg-err { color: #ffb3c7; }
+.aw-msg-ok { color: #b6ff6a; }
+.aw-foot { font-size: 10px; font-weight: 800; letter-spacing: .08em; opacity: .6; }
+
+@media (max-width: 520px) {
+  .aw-pill { max-width: 124px; padding-right: 8px; gap: 5px; }
+  .aw-pill-av { width: 30px; height: 30px; }
+  .aw-pill-name { font-size: 11px; }
+  .aw-pill-bal { font-size: 12px; }
+}
+@media (max-width: 360px) {
+  .aw-pill { max-width: 104px; }
+  .aw-pill-name { display: none; }
+}
+@media (max-height: 700px) {
+  .aw-card { gap: 6px; padding: 10px 12px 8px; }
+  .aw-av { width: 76px; height: 76px; }
+  .aw-balance { font-size: 40px; }
+  .aw-btn { min-height: 38px; }
+}

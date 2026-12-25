@@ -919,11 +919,40 @@
       var events = [];
       var amt = Math.round(tier.amount * (g.feature.prizeZone || 1));
       var top = !!tier.jackpot;
+      var spinsWon = 0;
+      var passLocked = false, passAwarded = null;
+      var shieldBanked = false;
+      if (tier.edge) {
+        // OLL-420: 20-panel edge-on Big Wheel — every panel pays exactly what it advertises (no prize-zone multiplier).
+        var bank0 = g.feature.bank || 0;
+        if (tier.kind === "double") { amt = Math.max(bank0, 200); g.feature.bank = bank0 + amt; }
+        else if (tier.kind === "mystery") { amt = 150 + Math.floor(rng() * 451); g.feature.bank = bank0 + amt; }
+        else if (tier.kind === "spins") { spinsWon = tier.spins || 2; g.feature.spinsWon += spinsWon; amt = tier.bonus || 0; g.feature.bank = bank0 + amt; }
+        else if (tier.kind === "again") {
+          amt = 100; g.feature.bank = bank0 + amt;
+          events.push({ type: "skillResult", success: true, tier: idx, top: false, amount: amt, again: true });
+          g.message = "SPIN AGAIN! +100 TKNS · PULL THE BIG WHEEL DOWN!";
+          persist();
+          return { ok: true, again: true, success: true, tier: idx, top: false, amount: amt, spins: 0, label: tier.label, events: events };
+        }
+        else if (tier.kind === "shield") {
+          // OLL-422: SHIELD +150 banks a Tea Break Shield for the player's NEXT Level 2 Top Glass run.
+          amt = tier.amount; g.feature.bank = bank0 + amt;
+          try { wallet.storage.setItem("aoa_ont_graft_banked_shield_v1", "1"); } catch (eSh) {}
+          shieldBanked = true;
+        }
+        else if (tier.kind === "pass") {
+          var pon = owner().passPrizesEnabled === true;
+          // OLL-422: Owner Acid Wallet (Gav) unlocks Pass Prizes.
+          try { var AW = typeof window !== "undefined" ? window.AcidWallet : null; if (AW && AW.isPassPrizesUnlocked && AW.isPassPrizesUnlocked()) pon = true; } catch (eAw) {}
+          amt = tier.amount; g.feature.bank = bank0 + amt;
+          if (pon) passAwarded = tier.passName; else passLocked = true;
+        }
+        else { amt = tier.amount; g.feature.bank = bank0 + amt; }
+      } else if (tier.kind === "spins") { spinsWon = tier.spins || 3; g.feature.spinsWon += spinsWon; }
+      else g.feature.bank += amt;
       events.push({ type: "skillResult", success: idx >= 3, tier: idx, top: top, amount: amt });
       if (top) events.push({ type: "jackpot", amount: amt });
-      var spinsWon = 0;
-      if (tier.kind === "spins") { spinsWon = tier.spins || 3; g.feature.spinsWon += spinsWon; }
-      else g.feature.bank += amt;
       var exch = g.skill && g.skill.exchange;
       var why = exch ? "exchange" : (g.skill && g.skill.reason) || "selector";
       g.skill = null;
@@ -937,7 +966,7 @@
       persist();
       if (spinsWon) { events.push({ type: "selectorSpins", spins: spinsWon }); g.message = "FREE SPINS! +" + spinsWon + " banked spins" + (g.feature.bank ? " + " + g.feature.bank + " fun tokens" : "") + " banked!"; }
       persist();
-      return { ok: true, success: idx >= 3, tier: idx, top: top, amount: tier.kind === "spins" ? 0 : amt, spins: spinsWon, label: tier.label, events: events };
+      return { ok: true, success: idx >= 3, tier: idx, top: top, amount: (tier.kind === "spins" && !tier.edge) ? 0 : amt, spins: spinsWon, label: tier.label, events: events, passLocked: passLocked, passAwarded: passAwarded, kind: tier.kind, shieldBanked: shieldBanked };
     }
 
     // ----- owner test helpers -----

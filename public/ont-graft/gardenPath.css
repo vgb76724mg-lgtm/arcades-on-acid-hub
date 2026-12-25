@@ -1,0 +1,109 @@
+/* ===== OLL-417: Level 2 continuous winding garden-path loop (25 Dec 2026, JS47) ===== */
+body.banditFit #banditStage .loopGrid.gbGarden { background: #173d1c !important; border-radius: 10px; }
+body.banditFit #banditStage .loopGrid.gbGarden .gpSvg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; overflow: hidden; }
+body.banditFit #banditStage .loopGrid.gbGarden .gpSlab { stroke: none; opacity: .62; transition: opacity .15s; }
+body.banditFit #banditStage .loopGrid.gbGarden .gpSlab-gate { fill: #e8b84a; opacity: .85; }
+body.banditFit #banditStage .loopGrid.gbGarden .gpSlab.gpTrail { fill: url(#gpSlabWarm); opacity: .95; }
+body.banditFit #banditStage .loopGrid.gbGarden .gpSlab.gpHere { fill: url(#gpSlabHot); opacity: 1; filter: url(#gpGlow); }
+body.banditFit #banditStage .loopGrid.gbGarden .gpMortar { stroke: #4a3010; stroke-width: 1.6; opacity: .85; }
+body.banditFit #banditStage .loopGrid.gbGarden .gpKerbEdge { stroke-linejoin: round; }
+
+/* labels: transparent, upright, sitting on the curved slabs (no card boxes) */
+body.banditFit #banditStage .loopGrid.gbGarden .gpLab {
+  position: absolute !important;
+  transform: translate(-50%, -50%) !important;
+  display: flex !important; flex-direction: column; align-items: center; justify-content: center !important;
+  gap: 0 !important;
+  padding: 0 !important; margin: 0 !important;
+  min-height: 0 !important;
+  background: none !important; border: 0 !important; border-radius: 0 !important;
+  box-shadow: none !important; outline: none !important;
+  filter: none !important;
+  overflow: visible !important;
+  z-index: 4;
+  color: #2a1604 !important;
+  text-align: center;
+  line-height: 1;
+  pointer-events: none;
+}
+body.banditFit #banditStage .loopGrid.gbGarden .gpLab::before,
+body.banditFit #banditStage .loopGrid.gbGarden .gpLab::after { content: none !important; }
+body.banditFit #banditStage .loopGrid.gbGarden .gpLab .gpIco { font-size: 1.15em; line-height: 1; display: block; filter: drop-shadow(0 1px 0 rgba(255,255,255,.35)); }
+body.banditFit #banditStage .loopGrid.gbGarden .gpLab .aLab {
+  display: flex; flex-direction: column; align-items: center;
+  font: 900 1.12em/1.0 "Barlow Condensed", "Arial Narrow", Arial, sans-serif !important;
+  letter-spacing: -.2px !important;
+  white-space: normal !important;
+  color: #2a1604 !important;
+  text-shadow: 0 1px 0 rgba(255,248,220,.55);
+  overflow: visible !important;
+  padding: 0 !important;
+}
+body.banditFit #banditStage .loopGrid.gbGarden .gpLab .aLab b { font-weight: 900; display: block; white-space: nowrap; }
+body.banditFit #banditStage .loopGrid.gbGarden .gpLab .gpDelta {
+  display: block; font: 900 .95em/1 "Barlow Condensed", "Arial Narrow", Arial, sans-serif; letter-spacing: -.2px; white-space: nowrap;
+  color: #5a2a00; margin-top: 1px;
+}
+body.banditFit #banditStage .loopGrid.gbGarden .gp-rumbled .gpDelta,
+body.banditFit #banditStage .loopGrid.gbGarden .gp-round .gpDelta,
+body.banditFit #banditStage .loopGrid.gbGarden .gp-speeding .gpDelta,
+body.banditFit #banditStage .loopGrid.gbGarden .gp-maint .gpDelta,
+body.banditFit #banditStage .loopGrid.gbGarden .gp-wrong .gpDelta,
+body.banditFit #banditStage .loopGrid.gbGarden .gp-foreman .gpDelta { color: #8a0c0c; }
+body.banditFit #banditStage .loopGrid.gbGarden .gpLab .stepNo {
+  position: absolute; left: 50%; top: -1px; transform: translate(-50%, -100%);
+  font: 900 6px/1 system-ui, sans-serif; color: #fff4c8; background: rgba(30,16,4,.55); border-radius: 3px; padding: 0 2px; opacity: .0;
+}
+body.banditFit #banditStage .loopGrid.gbGarden .gpLab .youTok { display: none !important; }
+body.banditFit #banditStage .loopGrid.gbGarden .gpLab.bfHere .aLab,
+body.banditFit #banditStage .loopGrid.gbGarden .gpLab.here .aLab { color: #3a1a00 !important; }
+body.banditFit #banditStage .loopGrid.gbGarden .gp-gate .aLab { color: #3a1e00 !important; font-size: 1.05em !important; }
+body.banditFit #banditStage .loopGrid.gbGarden .gp-gate .gpDelta { color: #5a2a00; font-size: .7em; }
+body.banditFit #banditStage .loopGrid.gbGarden .gp-cash .aLab { font-size: 1.35em !important; }
+body.banditFit #banditStage .loopGrid.gbGarden .gp-start .aLab { font-size: 1.1em !important; }
+
+/* centre island */
+body.banditFit #banditStage .loopGrid.gbGarden .loopInner.gbInner { z-index: 3; transform: none !important; margin: 0 !important; }
+
+/* ghosted peeking prize wheel: narrow strip on the left, labels spread with breathing room */
+body.banditFit #banditStage .loopGrid.gbGarden .gbPeek { z-index: 2; }
+
+body.banditFit #banditStage .loopGrid.gbGarden .gpLab { width: var(--gpw) !important; height: var(--gph) !important; }
+body.banditFit #banditStage .loopGrid.gbGarden .loopInner.gbInner .gbGateCue,
+body.banditFit #banditStage .loopGrid.gbGarden .vaultBay.gbStatus .gbGateCue {
+  font-family: "Barlow Condensed", "Arial Narrow", Arial, sans-serif !important;
+  font-size: clamp(6px, 8cqw, 10px) !important;
+  letter-spacing: 0 !important;
+  max-width: 100%;
+  white-space: nowrap;
+}
+body.banditFit #banditStage .loopGrid.gbGarden .vaultBay.gbStatus { container-type: inline-size; }
+body.banditFit #banditStage .loopGrid.gbGarden .gbBadge { max-width: 100% !important; width: 96% !important; padding: 2px 3px !important; box-sizing: border-box; overflow: hidden; }
+
+/* kill legacy rectangular card glows/rings on the transparent labels; the curved SVG slabs carry the halogen + amber trail */
+body.banditFit #banditStage .loopGrid.gbGarden .gpLab,
+body.banditFit #banditStage .loopGrid.gbGarden .gpLab.gbTrail,
+body.banditFit #banditStage .loopGrid.gbGarden .gpLab.bfHere,
+body.banditFit #banditStage .loopGrid.gbGarden .gpLab.here,
+body.banditFit #banditStage .loopGrid.gbGarden .gpLab:not(.bfHere):not(.here) {
+  box-shadow: none !important; outline: none !important; filter: none !important; background: none !important; border: 0 !important;
+  animation: none !important;
+}
+body.banditFit #banditStage .loopGrid.gbGarden .gpLab::after,
+body.banditFit #banditStage .loopGrid.gbGarden .gpLab.bfHere::after,
+body.banditFit #banditStage .loopGrid.gbGarden .gpLab.here::after { content: none !important; display: none !important; }
+body.banditFit #banditStage .loopGrid.gbGarden .gpLab .aLab,
+body.banditFit #banditStage .loopGrid.gbGarden .gpLab .gpDelta { filter: none !important; }
+body.banditFit #banditStage .loopGrid.gbGarden .gpSlab { opacity: .78; }
+body.banditFit #banditStage .loopGrid.gbGarden .gpSlab.gpHere { filter: url(#gpGlow); }
+/* short centre island (desktop / small phones): drop the BOARD STATUS caption so BOARD POT, shield and gate cue fit unclipped */
+@media (max-height: 760px) {
+  body.banditFit #banditStage .loopGrid.gbGarden .vaultBay.gbStatus .vaultTitle { display: none !important; }
+  body.banditFit #banditStage .loopGrid.gbGarden .vaultBay.gbStatus .gbBadge { gap: 1px !important; padding: 1px 3px !important; justify-content: center !important; }
+}
+
+/* ===== OLL-417: Level 3 Jackpot Stage — balanced 8-tile 2x4 grid ===== */
+.jackpotStage .stageTiles.prizeLadder.lottoLenses:has(> :nth-child(8):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+.prizeLadder .tier.lens.k-lottery b { white-space: normal; }
+body.banditFit #banditStage .loopGrid.gbGarden .gpLab .gpDelta { color: #3a1c00; text-shadow: 0 0 2px rgba(255,248,220,.8); font-size: 1em; }
+body.banditFit #banditStage .loopGrid.gbGarden .gp-pint .gpDelta { color: #3a1c00; }

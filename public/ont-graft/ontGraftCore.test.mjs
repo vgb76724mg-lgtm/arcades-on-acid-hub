@@ -396,3 +396,167 @@ test("Pass Prizes toggle is OFF by default and persists when the owner turns it 
   const o2 = wallet.loadOwner(); o2.passPrizesEnabled = "yes"; wallet.saveOwner(o2);
   assert.equal(wallet.loadOwner().passPrizesEnabled, false);
 });
+
+// ===== OLL-417: Level 2 garden-path loop — British fine tiles, loop wrap, exact-roll WHEEL GATE (25 Dec 2026, JS47) =====
+import { readFileSync } from "node:fs";
+const here = new URL(".", import.meta.url);
+const src = (f) => readFileSync(new URL(f, here), "utf8");
+
+test("Level 2 loop carries the three cheeky British fine tiles and stays key-free", () => {
+  const fix = src("banditFix.js");
+  const t0 = fix.indexOf("var TILES = {"); const tiles = fix.slice(t0, fix.indexOf("B.exchangeMin", t0));
+  assert.match(tiles, /3: \{ kind: "round" \}/);
+  assert.match(tiles, /5: \{ kind: "speeding" \}/);
+  assert.match(tiles, /15: \{ kind: "maint" \}/);
+  assert.match(tiles, /11: \{ kind: "gate" \}/);
+  assert.match(tiles, /13: \{ kind: "wrong" \}/);
+  assert.doesNotMatch(tiles, /kind: "key"/);
+  assert.match(fix, /BUY A ROUND YA TIGHT GIT!/);
+  assert.match(fix, /SPEEDING TICKET!/);
+  assert.match(fix, /CHILD MAINTENANCE!/);
+  const gp = src("gardenPath.js");
+  assert.equal((gp.match(/\{ s: \d+,/g) || []).length, 20);
+  assert.match(gp, /TIGHT GIT -50/);
+  assert.doesNotMatch(gp + fix, /gav1n444|Gavin Turner/i);
+});
+
+test("Level 2 loop wraps 20 -> 1 and WRONG HOUSE back-step onto WHEEL GATE cannot trigger it", () => {
+  const fix = src("banditFix.js");
+  assert.match(fix, /b\.pos = b\.pos % N_TILES \+ 1;/);
+  assert.match(fix, /b\.pos = \(b\.pos - 2 \+ N_TILES\) % N_TILES \+ 1;/);
+  assert.match(fix, /t\.kind === "gate" && b\.fromBack/);
+  // model: WRONG HOUSE at 13 steps back 2 -> 11 (gate) but flagged fromBack
+  const back = (pos, n) => { for (let i = 0; i < n; i++) pos = (pos - 2 + 20) % 20 + 1; return pos; };
+  assert.equal(back(13, 2), 11);
+  const fwd = (pos, n) => { for (let i = 0; i < n; i++) pos = pos % 20 + 1; return pos; };
+  assert.equal(fwd(18, 4), 2);
+  assert.equal(fwd(8, 3), 11);
+});
+
+test("Level 3 Jackpot Stage shows LIFE'S A LOTTERY once and adds an 8th FREE RE-SPIN tile", () => {
+  const fix = src("banditFix.js");
+  assert.match(fix, /name: "LIFE'S A LOTTERY", kind: "lottery"/);
+  assert.doesNotMatch(fix, /LIFE'S A LOTTERY — 8,000 TOKENS/);
+  assert.match(fix, /FREE RE-SPIN ×2/);
+});
+
+// ===== OLL-418: Level 3 full-width 16-window Big Prize Wheel, pull-to-spin, key-free Level 1, EXCHANGE from 3 Frogs (25 Dec 2026, JS47) =====
+test("Level 3 is a 20-panel Vertical Edge-On 3D Cylinder Big Wheel with every advertised win", () => {
+  const bw = src("bigWheel.js");
+  const html = src("index.html");
+  assert.match(html, /bigWheel\.js/);
+  assert.match(html, /bigWheel\.css/);
+  assert.match(bw, /edgeWheel/);
+  assert.match(bw, /R \* Math\.sin/);
+  const wins = bw.slice(bw.indexOf("var PANELS = ["), bw.indexOf("function tier("));
+  assert.equal((wins.match(/\{ t: /g) || []).length, 20);
+  for (const lab of ["8,000", "JACKPOT · 1,000", "MEGA WIN · 500", "GOLDEN NUGGET · 400", "SUPER WIN · 350", "CASH IN HAND · 300", "LUCKY DIP · 175", "PUB TAB · 125", "200 TKNS", "100 TKNS", "50 TKNS", "2× DOUBLE POT!", "SPIN AGAIN!", "+3 FREE SPINS", "+2 FREE SPINS", "SHIELD +150", "MYSTERY PRIZE", "DAY PASS", "WEEKEND PASS", "VIP CLUB PASS"]) assert.ok(wins.includes(lab), lab);
+  const tiers = bw.slice(bw.indexOf("var TIERS = ["), bw.indexOf("var N = 20"));
+  assert.equal((tiers.match(/tier\(/g) || []).length, 20);
+  assert.match(bw, /ewLock/);
+  assert.match(src("bigWheel.css"), /ewWheel/);
+});
+
+test("Edge-on Big Wheel swipes straight DOWN, ticks a Taptic peg click on every peg, and spins 7.0-8.5 s on a quintic ease-out", () => {
+  const bw = src("bigWheel.js");
+  const app = src("app.js");
+  assert.match(bw, /pointerdown/);
+  assert.match(bw, /setPointerCapture/);
+  assert.match(bw, /e\.clientY - drag\.y/);
+  assert.match(bw, /requestAnimationFrame/);
+  assert.match(bw, /easeOutQuint/);
+  assert.match(bw, /7000 \+ power \* 1500/);
+  assert.match(bw, /4 \+ power \* 2/);
+  assert.match(bw, /function hapticTick/);
+  assert.match(bw, /navigator\.vibrate\(10\)/);
+  assert.match(bw, /< 45/);
+  assert.match(bw, /bfHapticLabel/);
+  assert.match(bw, /PULL TO SPIN/);
+  assert.match(bw, /ewPullCue/);
+  assert.match(app, /BW\.interceptStop\(\)/);
+  assert.match(app, /BW\.landedIndex\(\)/);
+  assert.match(app, /BW\.again\(\)/);
+});
+
+test("Edge-on Big Wheel pays each special panel exactly: double pot, spins + bonus, passes, mystery 150-600, spin again", () => {
+  const core = src("ontGraftCore.js");
+  assert.match(core, /tier\.kind === "double"\) \{ amt = Math\.max\(bank0, 200\)/);
+  assert.match(core, /150 \+ Math\.floor\(rng\(\) \* 451\)/);
+  assert.match(core, /tier\.bonus/);
+  assert.match(core, /again: true/);
+  // behavioural payouts through the real core
+  const srcBw = src("bigWheel.js");
+  function run(idx, bank, passOn) {
+    const { wallet, game } = fresh(3 + idx);
+    game.triggerFeature("owner");
+    game.state.feature.bank = bank;
+    game.state.phase = "skill";
+    const mk = (kind, amount, extra) => Object.assign({ label: kind, name: kind, kind, amount, spins: 0, jackpot: false, edge: true }, extra || {});
+    const tiers = Array.from({ length: 20 }, () => mk("boost", 50));
+    tiers[0] = mk("double", 200);
+    tiers[1] = mk("mystery", 150);
+    tiers[2] = mk("spins", 0, { spins: 3, bonus: 100 });
+    tiers[3] = mk("spins", 0, { spins: 2, bonus: 75 });
+    tiers[4] = mk("again", 100);
+    tiers[5] = mk("pass", 300, { passName: "DAY PASS" });
+    tiers[6] = mk("shield", 150);
+    tiers[7] = mk("lottery", 8000);
+    game.state.skill = { tiers, finale: true, reason: "jackpot" };
+    if (passOn) { const o = wallet.loadOwner(); o.passPrizesEnabled = true; wallet.saveOwner(o); }
+    const before = game.state.feature.bank;
+    const r = game.skillStop(idx);
+    return { r, before, bank: game.state.feature ? game.state.feature.bank : null, phase: game.state.phase, spins: game.state.feature ? game.state.feature.spinsWon : null, msg: game.state.message };
+  }
+  let x = run(0, 500); assert.equal(x.r.amount, 500); // double pot 500 -> +500
+  x = run(0, 50); assert.equal(x.r.amount, 200);    // min +200
+  x = run(1, 0); assert.ok(x.r.amount >= 150 && x.r.amount <= 600, "mystery " + x.r.amount);
+  x = run(2, 0); assert.equal(x.r.spins, 3); assert.equal(x.r.amount, 100);
+  x = run(3, 0); assert.equal(x.r.spins, 2); assert.equal(x.r.amount, 75);
+  x = run(4, 40); assert.equal(x.r.again, true); assert.equal(x.bank, 140); assert.equal(x.phase, "skill");
+  x = run(5, 0, false); assert.equal(x.r.amount, 300); assert.equal(x.r.passLocked, true);
+  x = run(5, 0, true); assert.equal(x.r.passAwarded, "DAY PASS");
+  x = run(6, 0); assert.equal(x.r.amount, 150);
+  x = run(7, 10); assert.equal(x.r.amount, 8000);
+  assert.ok(srcBw.includes("SPIN AGAIN"));
+});
+
+test("Level 2 fine tiles open the fast-flashing YES / NO dodge; Tea Break Shield still auto-blocks", () => {
+  const fix = src("banditFix.js");
+  assert.match(fix, /startFineGamble/);
+  assert.match(fix, /FINE_GAMBLE/);
+  assert.match(fix, /YES — DODGED IT!/);
+  assert.match(fix, /NO — PAY FINE!/);
+  assert.match(fix, /110 \+ Math\.floor\(Math\.random\(\) \* 31\)/);
+  assert.match(fix, /if \(b\.tea\) \{ shieldSave\(b, fineName/);
+  assert.match(fix, /if \(s === "FINE_GAMBLE"\) return lockFine\(\);/);
+  assert.match(src("banditFix.css"), /l2Yes/);
+});
+
+test("ON'T BLAG opens the 8-box 50/50 SLAM STOP Mystery Selector with rotating top-prize teasers", () => {
+  const fix = src("banditFix.js");
+  assert.match(fix, /startMystery\(b\)/);
+  assert.match(fix, /MYSTERY_SLAM/);
+  for (const id of ["bonus", "shield", "roll", "top", "robbed", "scammed", "bust", "lose"]) assert.ok(fix.includes('id: "' + id + '"'), id);
+  assert.match(fix, /TEASERS/);
+  assert.match(fix, /TEA BREAK SHIELD SAVED YOUR POT/);
+  assert.match(fix, /if \(s === "MYSTERY_SLAM"\) return lockMystery\(\);/);
+});
+
+test("Wheel win plays bells and a sweeping siren on big wins; Level 2 RUMBLED / FOREMAN get a short alarm", () => {
+  const bw = src("bigWheel.js");
+  assert.match(bw, /function bells/);
+  assert.match(bw, /function siren/);
+  assert.match(bw, /RUMBLED!\|FOREMAN!/);
+  assert.match(bw, /bwPerimeter/);
+});
+
+test("Level 1 is key-free: no reel KEY badges and no KEYS lamp", () => {
+  const fix = src("banditFix.js");
+  assert.match(fix, /return false; \/\/ Gavin dropped keys/);
+  assert.match(fix, /return; \/\/ keys dropped: no KEYS lamp/);
+  assert.match(src("boardUpgrade.js"), /if \(false && strip/);
+});
+
+test("EXCHANGE into the Top Glass unlocks from 3 Frogs (160) and up", () => {
+  assert.match(src("banditFix.js"), /B\.exchangeMin = 160;/);
+});

@@ -1,0 +1,376 @@
+
+/* ===== OLL-415: classic UK pub-bandit reel ratios, curved drums, backlit glass trail & feature path (25 Dec 2026, JS47) ===== */
+
+/* ---------- stage: header on top, compact landscape reel window below ---------- */
+body.banditFit #banditStage { flex-direction: column; gap: 5px; }
+body.banditFit #reelHeader { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 6px;
+  padding: 6px 6px 7px; border-radius: 12px; position: relative; overflow: hidden;
+  background:
+    radial-gradient(90% 70% at 50% 0%, rgba(255,170,70,.20), rgba(0,0,0,0) 65%),
+    radial-gradient(60% 80% at 0% 100%, rgba(120,40,160,.25), rgba(0,0,0,0) 70%),
+    linear-gradient(180deg, #2a0a22 0%, #160512 55%, #220818 100%);
+  border: 2px solid #8a5d18;
+  box-shadow: inset 0 0 0 1px #e0b85a, inset 0 0 22px rgba(0,0,0,.8), 0 2px 6px rgba(0,0,0,.5); }
+body.banditFit #reelHeader::after { content: ""; position: absolute; left: -10%; right: 30%; top: -30%; height: 70%; pointer-events: none;
+  background: linear-gradient(115deg, rgba(255,255,255,.10), rgba(255,255,255,0) 70%); transform: skewX(-18deg); }
+body.banditFit.showGlass #reelHeader { visibility: hidden; }
+
+body.banditFit #banditStage .reelDeck { flex: 0 0 auto !important; align-items: stretch; }
+body.banditFit #banditStage .reelDeck .reels, body.banditFit.classic #banditStage .reelDeck .reels {
+  flex: 1 1 auto; height: auto !important; aspect-ratio: 2 / 1; align-self: stretch;
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; padding: 6px 6px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #fbfcfe 0%, #c3c8d0 9%, #7d838d 30%, #5c626c 50%, #8b919b 72%, #cdd2d9 92%, #f4f6f8 100%);
+  border: 2px solid #1c1204;
+  box-shadow: 0 0 0 2px #e2b95a, 0 0 0 4px #6a4208, 0 0 0 5px #1c1204, inset 0 2px 2px rgba(255,255,255,.8), inset 0 -2px 3px rgba(0,0,0,.45), 0 5px 12px rgba(0,0,0,.65);
+}
+body.banditFit #banditStage .reel, body.banditFit.classic #banditStage .reel {
+  height: 100% !important; border-radius: 3px; container-type: size; overflow: hidden;
+  background:
+    linear-gradient(90deg, rgba(70,50,20,.35) 0%, rgba(255,255,255,0) 14%, rgba(255,255,255,.35) 50%, rgba(255,255,255,0) 86%, rgba(70,50,20,.35) 100%),
+    linear-gradient(180deg, #8e8264 0%, #d9cfb2 9%, #fbf6e6 24%, #fffdf6 50%, #fbf6e6 76%, #d6ccae 91%, #877b5e 100%);
+  box-shadow: inset 4px 0 6px rgba(40,20,0,.42), inset -4px 0 6px rgba(40,20,0,.42), inset 0 0 0 1px #120b04;
+}
+body.banditFit #banditStage .reel + .reel { margin-left: 5px; box-shadow: inset 4px 0 6px rgba(40,20,0,.42), inset -4px 0 6px rgba(40,20,0,.42), inset 0 0 0 1px #120b04, -3px 0 0 #1a120a, -5px 0 0 #6d6356; }
+/* cylindrical top/bottom shadow: drum curving away into the slot; bright backlit win-line band */
+body.banditFit #banditStage .reel::after { z-index: 3;
+  background:
+    linear-gradient(90deg, rgba(0,0,0,.38) 0%, rgba(0,0,0,.08) 9%, rgba(255,255,255,0) 24%, rgba(255,255,255,.22) 48%, rgba(255,255,255,.04) 58%, rgba(0,0,0,0) 76%, rgba(0,0,0,.10) 90%, rgba(0,0,0,.40) 100%),
+    linear-gradient(180deg, rgba(8,3,0,.92) 0%, rgba(14,6,0,.70) 9%, rgba(24,10,0,.34) 20%, rgba(30,14,0,.08) 30%, rgba(255,250,220,.10) 42%, rgba(255,252,230,.16) 50%, rgba(255,250,220,.10) 58%, rgba(30,14,0,.08) 70%, rgba(24,10,0,.36) 80%, rgba(14,6,0,.72) 91%, rgba(8,3,0,.94) 100%);
+}
+/* glass glare streak across the window */
+body.banditFit #banditStage .reels::before { content: ""; position: absolute; inset: 6px; z-index: 5; pointer-events: none; border-radius: 4px;
+  background: linear-gradient(112deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0) 8%, rgba(255,255,255,.20) 14%, rgba(255,255,255,.05) 22%, rgba(255,255,255,0) 30%, rgba(255,255,255,0) 100%); }
+
+body.banditFit #banditStage .cell { height: 33.333cqh !important; }
+body.banditFit #banditStage .cell svg { width: auto !important; height: 90% !important; max-height: none !important; max-width: 84% !important;
+  filter: drop-shadow(0 2px 0 rgba(40,16,0,.35)) drop-shadow(0 0 1px rgba(20,8,0,.6)) saturate(1.12) contrast(1.05); }
+/* cylindrical foreshortening: top & bottom rows curve away, centre win-line row full and punchy */
+body.banditFit #banditStage .cell.rrTop > * { transform: scaleY(.84) scaleX(1.02); transform-origin: 50% 100%; }
+body.banditFit #banditStage .cell.rrBot > * { transform: scaleY(.84) scaleX(1.02); transform-origin: 50% 0%; }
+body.banditFit #banditStage .cell.rrTop, body.banditFit #banditStage .cell.rrBot { opacity: .9; }
+body.banditFit #banditStage .cell.rrTop svg, body.banditFit #banditStage .cell.rrBot svg { filter: brightness(.86) saturate(1.02) drop-shadow(0 1px 0 rgba(40,16,0,.3)); }
+body.banditFit #banditStage .cell.rrMid svg { filter: drop-shadow(0 2px 0 rgba(40,16,0,.38)) drop-shadow(0 0 1.5px rgba(20,8,0,.7)) saturate(1.18) contrast(1.07) brightness(1.04); }
+body.banditFit #banditStage .cell .pip { font-size: clamp(9px, 2.6vw, 12px); right: 4px; bottom: 2px; color: #c8102e; font-weight: 900; }
+
+/* razor-sharp red win line with pointer arrows */
+body.banditFit #banditStage .payline { border-top: 2px solid #e0101a; box-shadow: 0 0 3px rgba(255,40,30,.75), 0 1px 0 rgba(255,255,255,.35); z-index: 6; }
+body.banditFit #banditStage .payline::before, body.banditFit #banditStage .payline::after { top: -8px; border-width: 7px; filter: drop-shadow(0 0 2px #ffd24a) drop-shadow(0 1px 0 #000); }
+body.banditFit #banditStage .payline::before { left: -3px; border-left-color: #ff1e1e; }
+body.banditFit #banditStage .payline::after { right: -3px; border-right-color: #ff1e1e; }
+body.banditFit #banditStage .reelDeck .lever, body.banditFit.classic #banditStage .reelDeck .lever { min-height: 0; }
+
+/* ---------- header: rich painted-glass paytable strip ---------- */
+body.banditFit #reelHeader .paytable { display: flex !important; align-items: stretch; gap: 4px; padding: 5px 5px !important; border-radius: 9px;
+  background: linear-gradient(180deg, #3a0c14 0%, #1c050a 50%, #2c0810 100%);
+  border: 1.5px solid #c89a3e; box-shadow: inset 0 1px 0 rgba(255,230,160,.35), inset 0 -6px 12px rgba(0,0,0,.55), 0 0 8px rgba(255,150,40,.18); }
+body.banditFit #reelHeader .paytable .ptTitle { writing-mode: vertical-rl; transform: rotate(180deg); align-self: center; font-size: 9px; letter-spacing: 1.5px; color: #ffd86a; }
+body.banditFit #reelHeader .paytable .ptRows { flex: 1 1 auto; display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 2px; }
+body.banditFit #reelHeader .paytable .ptRow { padding: 3px 1px 3px !important; border-radius: 6px; gap: 1px;
+  background: radial-gradient(90% 80% at 50% 15%, rgba(255,255,255,.10), rgba(255,255,255,0) 60%), linear-gradient(180deg, #2a1018, #12060a);
+  box-shadow: inset 0 0 0 1px rgba(230,180,90,.35); }
+body.banditFit #reelHeader .paytable .ptIcon svg { width: clamp(22px, 7.2vw, 34px) !important; height: clamp(22px, 7.2vw, 34px) !important; filter: drop-shadow(0 1px 0 rgba(0,0,0,.6)) saturate(1.15); }
+body.banditFit #reelHeader .paytable .ptRow em { font-size: 8px; color: #f0c878; font-style: normal; }
+body.banditFit #reelHeader .paytable .ptRow b { font: 900 clamp(12px, 3.6vw, 17px)/1 "Arial Black", Arial, sans-serif; color: #ffe27a; text-shadow: 0 0 6px rgba(255,180,40,.7), 0 1px 0 #000; }
+body.banditFit #reelHeader .paytable .ptRow.ptJack { background: radial-gradient(90% 80% at 50% 15%, rgba(255,240,180,.28), rgba(255,255,255,0) 60%), linear-gradient(180deg, #6a1018, #2a0408); box-shadow: inset 0 0 0 1px #ffd86a, 0 0 8px rgba(255,190,60,.35); }
+body.banditFit #reelHeader .paytable .ptRow.ptJack b { color: #fff2b0; }
+
+/* ---------- header: backlit Bonus Trail 1 -> 8 glass lamp pockets ---------- */
+body.banditFit #reelHeader #banditStrip { display: grid; grid-template-columns: auto 1fr auto; grid-template-rows: auto auto; align-items: center; gap: 4px 6px;
+  padding: 6px 8px 6px; border-radius: 10px; white-space: nowrap; overflow: visible;
+  background: radial-gradient(120% 100% at 50% 0%, rgba(255,200,110,.14), rgba(0,0,0,0) 60%), linear-gradient(180deg, #0e1a2a, #060a14 60%, #0a1220);
+  border: 1.5px solid #c89a3e; box-shadow: inset 0 0 14px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,230,160,.3); }
+body.banditFit #reelHeader #banditStrip .bsLab { font: 900 10px/1 "Arial Black", Arial, sans-serif; letter-spacing: .8px; color: #ffe9a8; text-shadow: 0 0 6px rgba(255,180,60,.6); }
+body.banditFit #reelHeader #banditStrip .bsTrail { display: flex; align-items: center; justify-content: space-between; gap: 0; grid-column: 2; grid-row: 1; }
+body.banditFit #reelHeader #banditStrip > .bsLab { grid-column: 1; grid-row: 1; }
+body.banditFit #reelHeader #banditStrip > b#bsTrailTxt { grid-column: 3; grid-row: 1; font: 900 12px/1 "Arial Black", Arial, sans-serif; color: #fff2b0; }
+body.banditFit #reelHeader #banditStrip .bsTrail i { position: relative; flex: 1 1 0; max-width: 34px; aspect-ratio: 1 / 1; height: auto; margin: 0 4px; border-radius: 50%;
+  font: 900 clamp(11px, 3.2vw, 15px)/1 "Arial Black", Arial, sans-serif; font-style: normal;
+  color: #6f7a88; background: radial-gradient(circle at 38% 30%, #2c3848, #141c28 60%, #080c14);
+  border: 2px solid #7a7568; box-shadow: inset 0 2px 4px rgba(0,0,0,.8), inset 0 -1px 0 rgba(255,255,255,.12), 0 0 0 1px #1a1206; }
+/* directional chevrons between lamp pockets */
+body.banditFit #reelHeader #banditStrip .bsTrail i:not(:last-child)::after { content: ""; position: absolute; right: -8px; top: 50%; width: 5px; height: 5px; margin-top: -3px;
+  border-top: 2px solid #d8a848; border-right: 2px solid #d8a848; transform: rotate(45deg); opacity: .85; }
+body.banditFit #reelHeader #banditStrip .bsTrail i::before { content: ""; position: absolute; left: 18%; top: 10%; width: 42%; height: 26%; border-radius: 50%;
+  background: linear-gradient(180deg, rgba(255,255,255,.45), rgba(255,255,255,0)); pointer-events: none; }
+body.banditFit #reelHeader #banditStrip .bsTrail i.on { color: #06240a; border-color: #e8f8c0;
+  background: radial-gradient(circle at 38% 30%, #f4ffe0, #7cf06a 45%, #1f9a2a 80%, #0c5a14); box-shadow: 0 0 10px 2px rgba(90,240,90,.75), inset 0 -2px 4px rgba(0,40,0,.4); }
+body.banditFit #reelHeader #banditStrip .bsTrail i:nth-child(n+3).on { color: #3a2202; border-color: #fff2b0;
+  background: radial-gradient(circle at 38% 30%, #fffbe0, #ffd24a 45%, #e08a0c 80%, #8a4a04); box-shadow: 0 0 10px 2px rgba(255,190,50,.8), inset 0 -2px 4px rgba(80,30,0,.4); }
+body.banditFit #reelHeader #banditStrip .bsTrail i:nth-child(n+5).on { color: #fff4e0; border-color: #ffd0a0;
+  background: radial-gradient(circle at 38% 30%, #ffd8c0, #ff5a30 45%, #c0140c 80%, #6a0606); box-shadow: 0 0 12px 3px rgba(255,70,40,.85), inset 0 -2px 4px rgba(60,0,0,.4); }
+body.banditFit #reelHeader #banditStrip .bsTrail i:nth-child(n+7).on { color: #4a2600; border-color: #fff8d0;
+  background: radial-gradient(circle at 38% 30%, #ffffff, #ffe680 40%, #ffc020 75%, #b8740a 100%); box-shadow: 0 0 14px 4px rgba(255,210,70,.95), inset 0 -2px 4px rgba(90,40,0,.35); }
+body.banditFit #reelHeader #banditStrip .bsFrags { grid-column: 1 / 3; grid-row: 2; margin-left: 0; display: flex; align-items: center; gap: 4px; }
+body.banditFit #reelHeader #banditStrip .bsFrags i { width: 11px; height: 11px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #2c3848, #0a0e16); border: 1px solid #8a6a28; }
+body.banditFit #reelHeader #banditStrip .bsFrags i.on { background: radial-gradient(circle at 35% 30%, #fff8d0, #f0b830 55%, #8a5600); box-shadow: 0 0 6px #ffc63a; }
+body.banditFit #reelHeader #banditStrip .bsFrags b { font-size: 10px; color: #ffe9a8; }
+body.banditFit #reelHeader #banditStrip .bsCrown { grid-column: 3; grid-row: 2; justify-self: end; font: 900 10px/1 "Arial Black", Arial, sans-serif; letter-spacing: .6px;
+  padding: 3px 7px; border-radius: 10px 10px 4px 4px; color: #4a2600;
+  background: radial-gradient(120% 100% at 50% 0%, #fffbe0, #ffd23a 55%, #c07c08);
+  border: 1.5px solid #fff1a8; box-shadow: 0 0 8px rgba(255,200,60,.7), inset 0 1px 0 #fff; }
+
+/* ---------- alignment fixes ---------- */
+body.banditFit #cancelBtn, body.banditFit #collectBtn, body.banditFit #exchangeBtn { display: inline-flex !important; align-items: center !important; justify-content: center !important; text-align: center !important; }
+body.banditFit .ledBank .segs { top: 50% !important; transform: translateY(-50%) scale(.86) !important; transform-origin: center center !important; }
+
+/* ---------- Top Glass: backlit rounded glass badge lamps + glowing path connectors ---------- */
+body.banditFit #banditStage .loopGrid { gap: 9px !important; padding: 8px !important;
+  background:
+    radial-gradient(100% 80% at 50% 0%, rgba(255,190,90,.18), rgba(0,0,0,0) 60%),
+    radial-gradient(80% 60% at 50% 100%, rgba(255,120,40,.10), rgba(0,0,0,0) 70%),
+    linear-gradient(180deg, #1c0a2a, #0c0414 60%, #160820) !important; }
+body.banditFit #banditStage .loopGrid .atile { border-radius: 46% / 40% !important; padding: 8px 7px 4px !important; overflow: visible !important;
+  border: 2.5px solid #d8a848 !important;
+  box-shadow: inset 0 0 0 1.5px rgba(255,244,200,.35), inset 0 -8px 12px rgba(0,0,0,.45), inset 0 3px 4px rgba(255,255,255,.35), 0 2px 4px rgba(0,0,0,.7) !important;
+  filter: brightness(.5) saturate(.6) !important; }
+body.banditFit #banditStage .loopGrid .atile::before { content: ""; position: absolute; left: 14%; right: 14%; top: 6%; height: 30%; border-radius: 50%; pointer-events: none; z-index: 1;
+  background: linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,.04)); }
+body.banditFit #banditStage .loopGrid .atile .aLab, body.banditFit #banditStage .loopGrid .atile .aSub { position: relative; z-index: 2; }
+body.banditFit #banditStage .loopGrid .atile.bfHere, body.banditFit #banditStage .loopGrid .atile.here { filter: brightness(1.22) saturate(1.25) !important;
+  box-shadow: inset 0 0 0 1.5px #fff, inset 0 3px 4px rgba(255,255,255,.5), 0 0 14px 4px rgba(255,210,80,.9), 0 0 28px 8px rgba(255,150,40,.5) !important; }
+body.banditFit #banditStage .loopGrid .atile.bfStep { filter: brightness(.95) saturate(1.05) !important; }
+/* path connectors: glowing chevrons in the gaps, clockwise START up the left, across the top, down the right, back along the bottom */
+body.banditFit #banditStage .loopGrid .atile[data-step] > .pathArr { display: none; }
+body.banditFit #banditStage .loopGrid .atile[data-step]::after { content: ""; position: absolute; width: 7px; height: 7px; pointer-events: none; z-index: 4;
+  border-top: 2.5px solid #ffd86a; border-right: 2.5px solid #ffd86a; filter: drop-shadow(0 0 3px #ffb020); inset: auto; border-radius: 0; box-shadow: none; animation: none; background: none; }
+body.banditFit #banditStage .loopGrid .atile.bfHere::after, body.banditFit #banditStage .loopGrid .atile.here::after { content: ""; position: absolute; inset: -5px; width: auto; height: auto; border-radius: 50%;
+  border: 3px solid #fff; box-shadow: 0 0 10px 3px #ff4fd8, 0 0 22px 6px rgba(255,80,200,.6), inset 0 0 8px #ff4fd8; animation: youHalo 1s infinite alternate; filter: none; transform: none; }
+body.banditFit #banditStage .loopGrid .atile .pathArr { position: absolute; width: 7px; height: 7px; pointer-events: none; z-index: 4;
+  border-top: 2.5px solid #ffd86a; border-right: 2.5px solid #ffd86a; filter: drop-shadow(0 0 3px #ffb020); }
+body.banditFit #banditStage .loopGrid .atile[data-step="1"] .pathArr, body.banditFit #banditStage .loopGrid .atile[data-step="2"] .pathArr, body.banditFit #banditStage .loopGrid .atile[data-step="3"] .pathArr { left: 50%; top: -9px; margin-left: -4px; transform: rotate(-45deg); }
+body.banditFit #banditStage .loopGrid .atile[data-step="4"] .pathArr, body.banditFit #banditStage .loopGrid .atile[data-step="5"] .pathArr, body.banditFit #banditStage .loopGrid .atile[data-step="6"] .pathArr { right: -9px; top: 50%; margin-top: -4px; transform: rotate(45deg); }
+body.banditFit #banditStage .loopGrid .atile[data-step="7"] .pathArr, body.banditFit #banditStage .loopGrid .atile[data-step="8"] .pathArr, body.banditFit #banditStage .loopGrid .atile[data-step="9"] .pathArr { left: 50%; bottom: -9px; margin-left: -4px; transform: rotate(135deg); }
+body.banditFit #banditStage .loopGrid .atile[data-step="10"] .pathArr, body.banditFit #banditStage .loopGrid .atile[data-step="11"] .pathArr, body.banditFit #banditStage .loopGrid .atile[data-step="12"] .pathArr { left: -9px; top: 50%; margin-top: -4px; transform: rotate(-135deg); }
+body.banditFit #banditStage .loopGrid .atile[data-step="4"] { padding-right: 9px !important; padding-left: 7px !important; }
+body.banditFit #banditStage .loopGrid .atile[data-step="4"] .aLab { font-size: 9px !important; letter-spacing: 0; }
+
+/* centre dice label spacing */
+body.banditFit .bfMode { bottom: 3px !important; font-size: 8px !important; padding: 1px 5px; border-radius: 6px; background: rgba(0,0,0,.55); width: max-content; margin: 0 auto; left: 0; right: 0; }
+body.banditFit #banditStage .diceDrum .hubRange { margin-bottom: 1px; }
+
+@media (max-height: 700px) {
+  body.banditFit #reelHeader { gap: 4px; padding: 4px; }
+  body.banditFit #reelHeader .paytable .ptIcon svg { width: 20px !important; height: 20px !important; }
+  body.banditFit #reelHeader #banditStrip { padding: 4px 6px; }
+  body.banditFit #reelHeader #banditStrip .bsTrail i { max-width: 26px; }
+}
+
+/* ---------- OLL-415b: fill the mini top glass, readable path lamps, one-level-at-a-time ---------- */
+body.banditFit #reelHeader { justify-content: stretch; gap: 7px; }
+body.banditFit #reelHeader .paytable { flex: 1.25 1 0; min-height: 0; }
+body.banditFit #reelHeader #banditStrip { flex: 1 1 0; min-height: 0; }
+body.banditFit #reelHeader .paytable .ptRows { align-items: stretch; }
+body.banditFit #reelHeader .paytable .ptRow { justify-content: center; }
+body.banditFit #reelHeader .paytable .ptIcon svg { width: clamp(26px, 9.5vw, 64px) !important; height: clamp(26px, 9.5vw, 64px) !important; }
+body.banditFit #reelHeader .paytable .ptRow b { font-size: clamp(13px, 4.2vw, 24px); }
+body.banditFit #reelHeader .paytable .ptRow em { font-size: clamp(8px, 2.4vw, 12px); }
+body.banditFit #reelHeader #banditStrip .bsTrail i { max-width: 52px; }
+body.banditFit #reelHeader #banditStrip .bsTrail i:not(:last-child)::after { right: -9px; }
+body.banditFit #reelHeader #banditStrip .bsLab { font-size: clamp(10px, 3vw, 14px); }
+body.banditFit #reelHeader #banditStrip .bsCrown { font-size: clamp(10px, 3vw, 14px); padding: 5px 10px; }
+
+/* feature path: brighter readable stained glass when unlit, arrows via .pathArr */
+body.banditFit #banditStage .loopGrid .atile { filter: brightness(.78) saturate(.85) !important; }
+body.banditFit #banditStage .loopGrid .atile.bfStep { filter: brightness(1) saturate(1.05) !important; }
+body.banditFit #banditStage .loopGrid .atile[data-step]::after { content: none !important; }
+body.banditFit #banditStage .loopGrid .atile.bfHere::after, body.banditFit #banditStage .loopGrid .atile.here::after { content: "" !important; position: absolute; inset: -5px; width: auto; height: auto; border-radius: 50%;
+  border: 3px solid #fff; box-shadow: 0 0 10px 3px #ff4fd8, 0 0 22px 6px rgba(255,80,200,.6), inset 0 0 8px #ff4fd8; animation: youHalo 1s infinite alternate; filter: none; transform: none; background: none; }
+body.banditFit #banditStage .loopGrid .atile .pathArr { display: block; width: 8px; height: 8px; border-top: 3px solid #ffe08a; border-right: 3px solid #ffe08a; filter: drop-shadow(0 0 4px #ffb020); }
+body.banditFit #banditStage .loopGrid .atile .aLab { font-size: 12px !important; }
+
+/* one level at a time: no manual peek that mixes Level 1 and Level 2 */
+body.banditFit #viewToggle { display: none !important; }
+
+@media (max-height: 700px) {
+  body.banditFit #reelHeader .paytable .ptIcon svg { width: 30px !important; height: 30px !important; }
+  body.banditFit #reelHeader #banditStrip .bsTrail i { max-width: 36px; }
+}
+
+/* ---------- OLL-415c ---------- */
+body.banditFit #banditStage .loopGrid .atile[data-step] > .pathArr { display: block !important; }
+body.banditFit #reelHeader { justify-content: center; gap: 8px; overflow: hidden; }
+body.banditFit #reelHeader .paytable { flex: 0 0 auto; }
+body.banditFit #reelHeader #banditStrip { flex: 0 0 auto; }
+body.banditFit #reelHeader .paytable .ptRow { justify-content: center; padding: 6px 1px !important; }
+body.banditFit #reelHeader .paytable .ptIcon { width: clamp(28px, 9vw, 46px) !important; height: clamp(28px, 9vw, 46px) !important; }
+body.banditFit #reelHeader .paytable .ptIcon svg { width: 100% !important; height: 100% !important; }
+body.banditFit #reelHeader #banditStrip { grid-template-columns: auto 1fr auto; padding: 8px 8px; row-gap: 6px; }
+body.banditFit #reelHeader #banditStrip .bsTrail i { max-width: 30px; margin: 0 3px; }
+body.banditFit #reelHeader #banditStrip .bsCrown { font-size: 9px; padding: 4px 6px; white-space: nowrap; }
+body.banditFit #reelHeader #banditStrip .bsFrags { grid-column: 1 / 3; }
+
+/* ---------- OLL-415d: fill tall phone header, keep short screens unclipped, tidy dice label ---------- */
+@media (min-height: 760px) {
+  body.banditFit #reelHeader { justify-content: stretch; gap: 10px; padding: 10px 8px; }
+  body.banditFit #reelHeader .paytable { flex: 1.35 1 0; align-items: stretch; }
+  body.banditFit #reelHeader .paytable .ptRows { align-items: stretch; height: 100%; }
+  body.banditFit #reelHeader .paytable .ptRow { justify-content: center; gap: 4px; }
+  body.banditFit #reelHeader .paytable .ptIcon { width: 46px !important; height: 46px !important; }
+  body.banditFit #reelHeader .paytable .ptRow b { font-size: 20px; }
+  body.banditFit #reelHeader .paytable .ptRow em { font-size: 11px; }
+  body.banditFit #reelHeader #banditStrip { flex: 1 1 0; align-content: center; row-gap: 12px; }
+  body.banditFit #reelHeader #banditStrip .bsTrail i { max-width: 34px; font-size: 15px; }
+  body.banditFit #reelHeader #banditStrip .bsLab { font-size: 12px; }
+  body.banditFit #reelHeader #banditStrip .bsCrown { font-size: 12px; padding: 6px 9px; }
+  body.banditFit #reelHeader #banditStrip .bsFrags i { width: 14px; height: 14px; }
+}
+@media (max-height: 759px) {
+  body.banditFit #reelHeader { justify-content: center; gap: 4px; padding: 4px 6px; }
+  body.banditFit #reelHeader .paytable { flex: 0 1 auto; }
+  body.banditFit #reelHeader #banditStrip { flex: 0 1 auto; }
+  body.banditFit #reelHeader .paytable .ptIcon { width: 26px !important; height: 26px !important; }
+}
+body.banditFit #banditStage .diceDrum .hubLab { display: none !important; }
+body.banditFit .bfMode { position: static !important; margin: 2px auto 0 !important; background: none; }
+
+/* ---------- OLL-415e ---------- */
+body.banditFit #reelHeader .paytable .ptIcon { width: 100% !important; max-width: 44px; height: auto !important; aspect-ratio: 1 / 1; }
+body.banditFit #reelHeader .paytable .ptIcon svg { width: 100% !important; height: 100% !important; }
+body.banditFit #reelHeader .paytable .ptRow b { white-space: nowrap; }
+body.banditFit #reelHeader #banditStrip .bsCrown { grid-column: 3; justify-self: end; max-width: 100%; font-size: 9px !important; padding: 4px 5px !important; letter-spacing: .2px; }
+@media (min-height: 760px) {
+  body.banditFit #reelHeader .paytable .ptIcon { width: 100% !important; max-width: 40px; }
+}
+
+/* ---------- OLL-415f: short screens — trail, coins and FEATURE crown on one line so nothing clips ---------- */
+@media (max-height: 759px) and (min-width: 700px) {
+  body.banditFit #reelHeader #banditStrip { grid-template-columns: auto 1fr auto auto auto auto; grid-template-rows: auto; column-gap: 5px; }
+  body.banditFit #reelHeader #banditStrip > .bsLab { grid-column: 1; grid-row: 1; }
+  body.banditFit #reelHeader #banditStrip .bsTrail { grid-column: 2; grid-row: 1; }
+  body.banditFit #reelHeader #banditStrip > b#bsTrailTxt { grid-column: 3; grid-row: 1; }
+  body.banditFit #reelHeader #banditStrip .bsFrags { grid-column: 4; grid-row: 1; }
+  body.banditFit #reelHeader #banditStrip .bsFrags b { display: none; }
+  body.banditFit #reelHeader #banditStrip .bsCrown { grid-column: 5; grid-row: 1; }
+  body.banditFit #reelHeader #banditStrip .bsTrail i { max-width: 24px; margin: 0 2px; font-size: 10px; }
+  body.banditFit #reelHeader #banditStrip .bsTrail i:not(:last-child)::after { right: -5px; width: 4px; height: 4px; }
+  body.banditFit #reelHeader #banditStrip .bsFrags i { width: 8px; height: 8px; }
+  body.banditFit #reelHeader #banditStrip .bsCrown { font-size: 8px !important; padding: 3px 4px !important; }
+}
+
+/* ===== OLL-415g: reference-frame craft — 3 separate studded reel windows in royal-blue patterned glass, WIN LINE in the gaps (25 Dec 2026, JS47) ===== */
+body.banditFit #banditStage .reelDeck .reels, body.banditFit.classic #banditStage .reelDeck .reels {
+  grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr) 24px minmax(0, 1fr);
+  column-gap: 0; padding: 8px 8px; border-radius: 12px;
+  background:
+    radial-gradient(circle at 18% 22%, rgba(120,170,255,.22) 0 9%, rgba(0,0,0,0) 10%),
+    radial-gradient(circle at 62% 70%, rgba(120,170,255,.18) 0 11%, rgba(0,0,0,0) 12%),
+    radial-gradient(circle at 88% 18%, rgba(140,180,255,.18) 0 8%, rgba(0,0,0,0) 9%),
+    repeating-linear-gradient(118deg, rgba(255,255,255,.045) 0 3px, rgba(0,0,0,0) 3px 11px),
+    linear-gradient(180deg, #1d3f9e 0%, #142c78 45%, #0c1d55 100%);
+  border: 3px solid #0a0a10;
+  box-shadow: 0 0 0 2px #c9a24a, 0 0 0 4px #3a2606, inset 0 0 18px rgba(0,0,0,.55), 0 5px 12px rgba(0,0,0,.65);
+}
+body.banditFit #banditStage .reelDeck .reels .reel:nth-of-type(1) { grid-column: 1; }
+body.banditFit #banditStage .reelDeck .reels .reel:nth-of-type(2) { grid-column: 3; }
+body.banditFit #banditStage .reelDeck .reels .reel:nth-of-type(3) { grid-column: 5; }
+body.banditFit #banditStage .reel, body.banditFit.classic #banditStage .reel {
+  border-radius: 4px;
+  background:
+    linear-gradient(90deg, rgba(90,60,20,.30) 0%, rgba(255,255,255,0) 14%, rgba(255,255,255,.30) 50%, rgba(255,255,255,0) 86%, rgba(90,60,20,.30) 100%),
+    linear-gradient(180deg, #a8956c 0%, #e6d9b4 9%, #fbf3dc 26%, #fffaf0 50%, #fbf3dc 74%, #e2d4ae 91%, #9c8a62 100%);
+  /* dark studded inner frame: gold stud dots along a near-black frame */
+  box-shadow:
+    inset 0 0 0 4px #14100c,
+    inset 0 0 0 5px #6e5220,
+    inset 5px 0 7px rgba(40,20,0,.35), inset -5px 0 7px rgba(40,20,0,.35),
+    0 0 0 2px #0a0806, 0 0 0 3px #b8903c, 0 2px 6px rgba(0,0,0,.7);
+}
+body.banditFit #banditStage .reel + .reel { margin-left: 0; }
+body.banditFit #banditStage .reel::before { display: block; content: ""; position: absolute; inset: 0; z-index: 4; pointer-events: none; border-radius: inherit;
+  background:
+    radial-gradient(circle, #f0cf72 0 1.1px, #7a5a1c 1.4px, rgba(0,0,0,0) 1.9px) 0 0 / 9px 9px repeat-x,
+    radial-gradient(circle, #f0cf72 0 1.1px, #7a5a1c 1.4px, rgba(0,0,0,0) 1.9px) 0 100% / 9px 9px repeat-x,
+    radial-gradient(circle, #f0cf72 0 1.1px, #7a5a1c 1.4px, rgba(0,0,0,0) 1.9px) 0 0 / 9px 9px repeat-y,
+    radial-gradient(circle, #f0cf72 0 1.1px, #7a5a1c 1.4px, rgba(0,0,0,0) 1.9px) 100% 0 / 9px 9px repeat-y;
+  padding: 0; }
+body.banditFit #banditStage .reels::before { inset: 8px; opacity: .7; }
+
+/* WIN LINE printed in the glass gaps */
+body.banditFit .rrWinLine { position: absolute; top: 50%; transform: translateY(-50%); width: 24px; z-index: 6; pointer-events: none;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  font: 900 8px/1 "Arial Black", Impact, Arial, sans-serif; letter-spacing: .2px; color: #d8266a;
+  text-shadow: 0 0 1px #fff, 1px 1px 0 #3a0820, -1px -1px 0 rgba(255,255,255,.55); }
+body.banditFit .rrWinLine b { font-weight: 900; }
+body.banditFit .rrWinLine1 { left: calc(8px + (100% - 16px - 48px) / 3); }
+body.banditFit .rrWinLine2 { left: calc(8px + 24px + 2 * (100% - 16px - 48px) / 3); }
+
+/* bold sticker outlines around symbols */
+body.banditFit #banditStage .cell svg { height: 86% !important;
+  filter: drop-shadow(1.4px 0 0 #fffdf2) drop-shadow(-1.4px 0 0 #fffdf2) drop-shadow(0 1.4px 0 #fffdf2) drop-shadow(0 -1.4px 0 #fffdf2) drop-shadow(0 2px 1px rgba(40,16,0,.45)) saturate(1.15) contrast(1.06); }
+body.banditFit #banditStage .cell.rrMid svg { height: 90% !important;
+  filter: drop-shadow(1.6px 0 0 #fffdf2) drop-shadow(-1.6px 0 0 #fffdf2) drop-shadow(0 1.6px 0 #fffdf2) drop-shadow(0 -1.6px 0 #fffdf2) drop-shadow(0 2px 1.5px rgba(40,16,0,.5)) saturate(1.2) contrast(1.08) brightness(1.04); }
+body.banditFit #banditStage .cell.rrTop svg, body.banditFit #banditStage .cell.rrBot svg {
+  filter: brightness(.88) drop-shadow(1.2px 0 0 #fff8e6) drop-shadow(-1.2px 0 0 #fff8e6) drop-shadow(0 1.2px 0 #fff8e6) drop-shadow(0 -1.2px 0 #fff8e6) saturate(1.05); }
+
+/* glowing corner trail badge */
+body.banditFit #banditStage .cell .pip, body.banditFit.classic #banditStage .cell .pip {
+  right: 6px; bottom: 5px; min-width: 14px; height: 14px; padding: 0 2px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 9px; color: #4a1e00 !important; text-shadow: 0 1px 0 rgba(255,255,255,.6);
+  background: radial-gradient(circle at 35% 30%, #fffbe0, #ffd24a 50%, #e08a0c 100%);
+  box-shadow: 0 0 0 1.5px #fff6c8, 0 0 6px 1px rgba(255,190,50,.9), 0 1px 1px rgba(0,0,0,.5);
+}
+
+/* win highlight: bright warm flash on the winning centre symbols */
+body.banditFit .reels.bfWin .reel .cell.bfWinCell { animation: rrWinFlash .45s steps(2) infinite; }
+@keyframes rrWinFlash { 50% { filter: brightness(1.55) drop-shadow(0 0 10px #ffe08a); background: radial-gradient(ellipse at 50% 50%, rgba(255,240,170,.55), rgba(255,220,120,0) 75%); } }
+
+/* ===== Level 2 Feature Board: studded dark path border, icon-led backlit lamps, halogen active tile ===== */
+body.banditFit #banditStage .loopGrid {
+  border: 7px solid #120e0c !important;
+  box-shadow:
+    inset 0 0 0 1.5px #8a6a2a,
+    0 0 0 2px #b8903c, 0 0 0 4px #1a120a,
+    inset 0 10px 22px rgba(0,0,0,.75) !important;
+  background:
+    radial-gradient(circle, #e8c46a 0 1.2px, #7a5a1c 1.6px, rgba(0,0,0,0) 2.1px) 0 0 / 14px 7px repeat-x,
+    radial-gradient(circle, #e8c46a 0 1.2px, #7a5a1c 1.6px, rgba(0,0,0,0) 2.1px) 0 100% / 14px 7px repeat-x,
+    radial-gradient(circle, #e8c46a 0 1.2px, #7a5a1c 1.6px, rgba(0,0,0,0) 2.1px) 0 0 / 7px 14px repeat-y,
+    radial-gradient(circle, #e8c46a 0 1.2px, #7a5a1c 1.6px, rgba(0,0,0,0) 2.1px) 100% 0 / 7px 14px repeat-y,
+    radial-gradient(circle at 20% 30%, rgba(120,170,255,.16) 0 9%, rgba(0,0,0,0) 10%),
+    radial-gradient(circle at 75% 65%, rgba(120,170,255,.14) 0 10%, rgba(0,0,0,0) 11%),
+    linear-gradient(180deg, #1a358c, #0e1f5c 55%, #0a1746) !important;
+  background-origin: border-box !important;
+}
+body.banditFit #banditStage .loopGrid .atile.bfHere, body.banditFit #banditStage .loopGrid .atile.here {
+  filter: brightness(1.45) saturate(1.1) !important;
+  box-shadow: inset 0 0 0 2px #fff, inset 0 0 18px rgba(255,255,230,.95), 0 0 16px 6px rgba(255,244,200,.95), 0 0 34px 12px rgba(255,210,110,.7) !important;
+}
+/* dark backlit dice window + gold pips */
+body.banditFit #banditStage .diceDrum { background: linear-gradient(180deg, #0a0a12, #16121c) !important; border-color: #c9a24a !important; }
+body.banditFit #banditStage .bfDieNum { color: #ffd24a !important; text-shadow: 0 0 8px rgba(255,190,50,.95), 0 0 2px #fff2b0, 0 2px 0 #5a3400 !important; }
+body.banditFit #banditStage .pipStrip i { color: #8a6a30; background: #07070c; border-color: #6a5020; }
+body.banditFit #banditStage .pipStrip i.on { color: #3a1e00; background: radial-gradient(circle at 40% 30%, #fffbe0, #ffd24a 55%, #d8900c); box-shadow: 0 0 7px #ffc840; }
+body.banditFit #banditStage .vaultKeys i { border-radius: 9px 9px 4px 4px; border: 1.5px solid #8a6a2a; background: radial-gradient(circle at 50% 30%, #1c1a22, #06060a); }
+
+/* ===== OLL-415h: square icon-led backlit feature squares, visible studs, WIN LINE clear of the red line ===== */
+body.banditFit #banditStage .loopGrid {
+  border-color: transparent !important;
+}
+body.banditFit #banditStage .loopGrid .atile {
+  border-radius: 9px !important;
+  flex-direction: column; justify-content: flex-end !important;
+  padding: 4px 4px 5px !important;
+  border: 2.5px solid #2a1c08 !important;
+  box-shadow: inset 0 0 0 1.5px #e0b450, inset 0 -10px 14px rgba(0,0,0,.5), inset 0 3px 4px rgba(255,255,255,.3), 0 2px 4px rgba(0,0,0,.75) !important;
+  filter: brightness(.58) saturate(.8) !important;
+}
+body.banditFit #banditStage .loopGrid .atile::before { left: 8%; right: 8%; top: 4%; height: 26%; border-radius: 6px; }
+body.banditFit #banditStage .loopGrid .atile .rrIcon { display: block; position: relative; z-index: 2; width: 46%; max-width: 40px; aspect-ratio: 1; margin: 2px auto 1px; pointer-events: none; }
+body.banditFit #banditStage .loopGrid .atile .rrIcon svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 1px 1px rgba(0,0,0,.55)); }
+body.banditFit #banditStage .loopGrid .atile .aLab { font-size: 10px !important; line-height: 1.05 !important; }
+body.banditFit #banditStage .loopGrid .atile .aSub { font-size: 9px !important; line-height: 1.05 !important; }
+body.banditFit #banditStage .loopGrid .atile.bfHere, body.banditFit #banditStage .loopGrid .atile.here {
+  filter: brightness(1.5) saturate(1.05) !important;
+  box-shadow: inset 0 0 0 2px #fff, inset 0 0 20px rgba(255,255,235,.95), 0 0 16px 6px rgba(255,246,205,.95), 0 0 36px 12px rgba(255,214,120,.75) !important;
+}
+body.banditFit #banditStage .loopGrid .atile.bfHere::after, body.banditFit #banditStage .loopGrid .atile.here::after { border-radius: 12px !important; }
+
+/* WIN LINE: WIN above the red line, LINE below it */
+body.banditFit .rrWinLine { gap: 7px; font-size: 8.5px; z-index: 7; }
+body.banditFit #banditStage .payline { z-index: 5; }
+body.banditFit #banditStage .diceGlass { background: linear-gradient(180deg, #1a1208, #07060a 60%, #120c06) !important; }
+body.banditFit #banditStage .diceIdle { color: #ffd24a !important; text-shadow: 0 0 8px rgba(255,190,50,.95), 0 0 2px #fff2b0, 0 2px 0 #5a3400 !important; }
+body.banditFit #banditStage .die .dot, body.banditFit #banditStage .die i { background: radial-gradient(circle at 35% 30%, #fffbe0, #ffd24a 55%, #c8800a) !important; box-shadow: 0 0 4px #ffc840 !important; }
+body.banditFit #banditStage .loopGrid .atile:not(.bfHere):not(.here) { filter: brightness(.5) saturate(.75) !important; }

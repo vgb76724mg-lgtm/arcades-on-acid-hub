@@ -392,7 +392,10 @@
     if (!el) return;
     var n = +el.dataset.digits || 4;
     var str = String(value == null ? 0 : value).replace(/[^0-9\-]/g, "");
+    // OLL-422: big Owner balances (e.g. 200,000) grow the LED instead of losing the leading digits.
+    if (str.length > n) n = Math.min(8, str.length);
     if (str.length > n) str = str.slice(-n);
+    if (el.dataset.grown !== String(n)) { el.dataset.grown = String(n); el.style.fontSize = n > (+el.dataset.digits || 4) ? "82%" : ""; }
     while (str.length < n) str = " " + str;
     if (el.dataset.v === str) return;
     el.dataset.v = str;
@@ -638,6 +641,7 @@
     el.innerHTML = skillTiers.map(function (t, i) {
       var name = t.name || t.label;
       var sub = t.kind === "spins" ? "+" + (t.spins || 3) + " FREE SPINS" : fmt(t.amount) + " TOKENS";
+      if (t.kind === "lottery") sub = fmt(t.amount) + " TKNS 🥇";
       var badge = "";
       if (wallet.loadOwner().passPrizesEnabled === true) {
         var passLab = PASS_LENS[t.kind] || (t.jackpot ? PASS_LENS.jackpot : null);
@@ -652,8 +656,13 @@
       return '<span class="tier lens k-' + (t.kind || "big") + (t.jackpot ? " top" : "") + '" data-tier="' + i + '"><b>' + name + '</b><i>' + sub + "</i>" + badge + "</span>";
     }).join("");
   }
+  function tierEls() {
+    var lad = $("prizeLadder");
+    var w = lad.querySelectorAll(".bwWedge");
+    return w.length ? w : lad.children;
+  }
   function paintTier() {
-    Array.prototype.forEach.call($("prizeLadder").children, function (el, i) { el.classList.toggle("lit", i === skillIdx); });
+    Array.prototype.forEach.call(tierEls(), function (el, i) { el.classList.toggle("lit", i === skillIdx); });
     $("prizeLadder").dataset.lit = String(skillIdx);
   }
   var TIER_TONES = [523, 659, 784, 988, 1175, 2093];
@@ -671,11 +680,12 @@
     skillCelebrating = false;
     $("skillPanel").classList.remove("celebrating");
     buildLadder();
+    if (window.OntGraftBigWheel) { OntGraftBigWheel.start(); if (game.state.skill && game.state.skill.tiers) skillTiers = game.state.skill.tiers; } // OLL-418 16-window Big Prize Wheel
     var sk = game.state.skill || {};
     var reason = sk.reason || (sk.exchange ? "exchange" : "skill");
-    $("lottoTitle").textContent = reason === "fragments" ? "COIN WHEEL · JACKPOT CHANCE" : reason === "jackpot" ? "JACKPOT CHANCE · LOTTO SELECTION" : reason === "exchange" ? "EXCHANGE · LOTTO SELECTION" : "JACKPOT CHANCE · LOTTO SELECTION";
+    if (window.OntGraftBigWheel) $("lottoTitle").textContent = "PULL THE BIG WHEEL DOWN"; else $("lottoTitle").textContent = reason === "fragments" ? "COIN WHEEL · JACKPOT CHANCE" : reason === "jackpot" ? "JACKPOT CHANCE · LOTTO SELECTION" : reason === "exchange" ? "EXCHANGE · LOTTO SELECTION" : "JACKPOT CHANCE · LOTTO SELECTION";
     var band = C.walletBand ? C.walletBand(wallet.tokens()) : "mid";
-    $("lottoHint").textContent = band === "low" ? "Lifeline tiles lit longer · hit SLAM STOP to lock in" : "Watch the chase · hit SLAM STOP to lock in";
+    $("lottoHint").textContent = window.OntGraftBigWheel ? "⬇ PULL WHEEL DOWN TO SPIN" : band === "low" ? "Lifeline tiles lit longer · hit SLAM STOP to lock in" : "Watch the chase · hit SLAM STOP to lock in";
     paintPassTeaser();
     stageReset();
     stageFanfare();
@@ -690,12 +700,36 @@
     clearTimeout(skillTimer);
     (function step() {
       if (!skillRunning || game.state.phase !== "skill") return;
+      // OLL-418: the circular Big Prize Wheel drives the active tier = wedge under the 12 o'clock pointer
+      var BW = window.OntGraftBigWheel;
+      if (BW && BW.driving()) {
+        skillTimer = setTimeout(function () {
+          if (!skillRunning || game.state.phase !== "skill") return;
+          var wi = BW.indexUnderPointer();
+          if (wi !== skillIdx) { skillIdx = wi; skillFlashLog.push({ idx: skillIdx, dwell: 0, t: performance.now(), wheel: true }); if (skillFlashLog.length > 400) skillFlashLog.shift(); paintTier(); skillBleep(); }
+          step();
+        }, 30);
+        return;
+      }
       var dwell = C.selectorDwellFor ? C.selectorDwellFor(skillIdx, Math.random, selectorBand()) : (skillTiers[skillIdx].windowMs || 150);
       skillLastDwell = dwell;
       skillTimer = setTimeout(function () {
         if (!skillRunning || game.state.phase !== "skill") return;
         var nx = C.nextSelectorFlash(skillFlash, !!(game.state.skill && game.state.skill.boost), Math.random);
         skillIdx = nx.idx;
+        // OLL-416: 7-lens stage with LIFE'S A LOTTERY (index 5) sitting just before the TOP JACKPOT (index 6)
+        if (skillTiers.length === 8) {
+          // OLL-417: 8-lens stage — LIFE'S A LOTTERY (5), FREE RE-SPIN ×2 (6), TOP JACKPOT (7)
+          if (nx.idx === 5) skillIdx = 7;
+          else if (skillFlash.lotteryHop) { var hopTo = skillFlash.lotteryHop; skillFlash.lotteryHop = 0; skillIdx = hopTo; }
+          else if (nx.idx === 4 && Math.random() < 0.5) { var pick8 = Math.random() < 0.6 ? 5 : 6; skillIdx = pick8; skillFlash.lotteryHop = pick8; skillFlash.idx = 4; skillFlash.dir = 1; }
+        }
+        else if (skillTiers.length === 7) {
+          var top6 = 5; // public top index
+          if (nx.idx === top6) skillIdx = 6;
+          else if (skillFlash.lotteryHop) { skillFlash.lotteryHop = false; skillIdx = 5; }
+          else if (nx.idx === top6 - 1 && Math.random() < 0.45) { skillIdx = 5; skillFlash.lotteryHop = true; skillFlash.idx = top6 - 1; skillFlash.dir = 1; }
+        }
         skillFlashLog.push({ idx: skillIdx, dwell: dwell, t: performance.now() });
         if (skillFlashLog.length > 400) skillFlashLog.shift();
         paintTier(); skillBleep();
@@ -705,13 +739,29 @@
   }
   function slamSkill() {
     if (game.state.phase !== "skill" || !skillRunning) return;
+    // OLL-418: Big Prize Wheel — a press/pull launches the spin; only the landed window is awarded
+    var BW = window.OntGraftBigWheel;
+    if (BW && BW.driving && BW.driving()) {
+      if (BW.interceptStop()) return;
+      var li = BW.landedIndex(); if (li != null) skillIdx = li;
+    }
     skillRunning = false; clearTimeout(skillTimer);
     var pick = skillIdx;
     var res = game.skillStop(pick);
     if (!res.ok) return;
+    // OLL-420: SPIN AGAIN! panel — +100 paid, drum resets for another pull (feature stays open)
+    if (res.again && BW && BW.again) {
+      skillRunning = true;
+      handleEvents(res.events);
+      render();
+      $("skillPanel").hidden = false;
+      BW.again();
+      skillIdx = BW.indexUnderPointer();
+      return;
+    }
     SFX.slamStop();
-    var lit = $("prizeLadder").children[pick];
-    Array.prototype.forEach.call($("prizeLadder").children, function (el) { el.classList.remove("lit"); });
+    var lit = tierEls()[pick];
+    Array.prototype.forEach.call(tierEls(), function (el) { el.classList.remove("lit"); });
     if (lit) { lit.classList.add("lit", "won"); }
     skillCelebrating = true;
     holdTopUntil = Date.now() + 2600;
@@ -728,6 +778,13 @@
     $("skillPanel").hidden = false;
     $("message").hidden = false;
     stageVictory(res, pick);
+    if (res.passLocked || res.passAwarded) {
+      var oldT = document.getElementById("ewPassToast"); if (oldT) oldT.remove();
+      var pt = document.createElement("div"); pt.id = "ewPassToast"; pt.className = "ewPassToast";
+      pt.textContent = res.passLocked ? "🔒 Pass Prize — unlock via Acid Wallet / Bonus Spin to claim! (+" + res.amount + " TKNS bonus)" : "🎟️ " + res.passAwarded + " WON! (+" + res.amount + " TKNS)";
+      $("skillPanel").appendChild(pt);
+      setTimeout(function () { if (pt.parentNode) pt.remove(); }, 5200);
+    }
     // Jackpot Stage stays up on the victory reveal until the player taps COLLECT & BACK TO CABINET.
     clearTimeout(skillCelebrateTimer);
   }
@@ -738,12 +795,12 @@
     var cb = $("stageCollectBtn"); if (cb) cb.hidden = true;
     var sb = $("skillStopBtn"); if (sb) sb.hidden = false;
     var cf = $("stageConfetti"); if (cf) cf.innerHTML = "";
-    Array.prototype.forEach.call($("prizeLadder").children, function (el) { el.classList.remove("won", "dim"); });
+    Array.prototype.forEach.call(tierEls(), function (el) { el.classList.remove("won", "dim"); });
   }
   function stageVictory(res, pick) {
     var panel = $("skillPanel");
     panel.classList.add("revealed");
-    Array.prototype.forEach.call($("prizeLadder").children, function (el, i) { el.classList.toggle("dim", i !== pick); });
+    Array.prototype.forEach.call(tierEls(), function (el, i) { el.classList.toggle("dim", i !== pick); });
     var t = skillTiers[pick] || {};
     var amt = res.spins ? "+" + res.spins + " FREE SPINS" : "+" + fmt(res.amount);
     var w = $("stageWin");
@@ -1703,7 +1760,7 @@
       (t.rung != null ? ' data-n="' + t.rung + '"' : "") + (t.hazard ? ' data-hz="' + t.hazard + '"' : "") +
       ' style="grid-row:' + pos[0] + ';grid-column:' + pos[1] + '">' +
       '<i class="stepNo">' + t.step + '</i><span class="aLab">' + t.label + '</span>' + ((t.sub || jp) ? '<b class="aSub">' + t.sub + jp.trim() + "</b>" : "") +
-      '<i class="youTok">YOU</i></div>';
+      '<i class="youTok">YOU</i><i class="pathArr" aria-hidden="true"></i></div>';
   }
   var arch = document.createElement("div");
   arch.className = "archBoard loopBoard"; arch.id = "archBoard";

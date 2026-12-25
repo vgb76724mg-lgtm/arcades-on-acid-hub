@@ -7,6 +7,13 @@
 <title>On't Graft · 90s Pub Fruit Bandit · Arcades on Acid</title>
 <link rel="icon" href="/favicon.svg">
 <link rel="stylesheet" href="/ont-graft/styles.css">
+<link rel="stylesheet" href="/acid-wallet.css">
+<link rel="stylesheet" href="/ont-graft/banditFix.css">
+<link rel="stylesheet" href="/ont-graft/reelRatios.css">
+<link rel="stylesheet" href="/ont-graft/boardUpgrade.css">
+<link rel="stylesheet" href="/ont-graft/gardenPath.css">
+<link rel="stylesheet" href="/ont-graft/bigWheel.css">
+<style id="ogAwCss">.ogAwSlot{flex:1;display:flex;justify-content:center;min-width:0}.ogAwSlot[hidden]{display:none}.ogAwSlot .aw-pill{max-width:100%}</style>
 </head>
 <body class="classic">
 <div id="app">
@@ -206,6 +213,7 @@
     <label class="row"><span>Fast Spin</span><input type="checkbox" id="setFast"></label>
     <label class="row"><span>Auto-Nudge helper</span><input type="checkbox" id="setAutoNudge"></label>
     <label class="row"><span>Compact / Screen Fit</span><input type="checkbox" id="setCompact"></label>
+    <label class="row"><span>Haptics (arm knock)</span><input type="checkbox" id="setHaptics" checked></label>
     <div class="row"><span>Cabinet view</span><div class="viewChoices" id="viewChoices"><button type="button" class="btn viewChoice" data-view="classic">Clean Classic</button><button type="button" class="btn viewChoice" data-view="full">Full Board</button></div></div>
     <p class="fine">Free fun Acid Tokens only · no cash value · no cash-out.</p>
     <button type="button" class="btn wide" id="settingsClose">Done</button>
@@ -280,7 +288,7 @@
     <div class="stageWin" id="stageWin" hidden aria-live="assertive"></div>
     <div class="stagePassTeaser" id="stagePassTeaser">🔒 Top Pass Prize worth £29.99 · Win a Bonus Spin in Pub Quiz &amp; save your Acid Wallet to unlock!</div>
     <div class="lottoFoot stageFoot">
-      <span class="lottoHint" id="lottoHint">Watch the tiles · slam SLAM STOP to lock in</span>
+      <span class="lottoHint" id="lottoHint">Watch the wheel · slam SLAM STOP to lock in</span>
       <button type="button" class="btn stop lottoStop stageBuzzer" id="skillStopBtn"><span class="buzzerTop">SLAM STOP</span><span class="buzzerSub">LOCK IN</span></button>
       <button type="button" class="stageCollect" id="stageCollectBtn" hidden>COLLECT &amp; BACK TO CABINET</button>
     </div>
@@ -288,8 +296,15 @@
   </div>
   <p class="stageSmallPrint" id="stageSmallPrint">Comedy studio props only — no boats, caravans, toasters, goldfish, or cash awarded. Free fun Acid Tokens / in-app passes only.</p>
 </section>
+<div class="bfHapticHost" aria-hidden="true"><input type="checkbox" switch id="bfHapticSwitch" tabindex="-1"><label for="bfHapticSwitch" id="bfHapticLabel"></label></div>
+<script src="/acid-wallet.js"></script>
 <script src="/ont-graft/ontGraftCore.js"></script>
 <script src="/ont-graft/app.js"></script>
 <script src="/ont-graft/cabinetDeck.js"></script>
+<script src="/ont-graft/boardUpgrade.js"></script>
+<script src="/ont-graft/banditFix.js"></script>
+<script src="/ont-graft/gardenPath.js"></script>
+<script src="/ont-graft/bigWheel.js"></script>
+<script src="/ont-graft/acidWalletBridge.js"></script>
 </body>
 </html>
