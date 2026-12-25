@@ -216,7 +216,7 @@
       "id": "acid-quiz-night",
       "title": "Acid Quiz Night",
       "tagline": "British Pub Trivia · Live TV Board & Phone Buzzers",
-      "status": "coming_soon",
+      "status": "playable",
       "category": "Pub Quiz",
       "players": "1–20P · TV + Phones",
       "accent": "#00d4ff",
@@ -227,8 +227,11 @@
         "/art/gav.png",
         "/art/karen.png"
       ],
-      "badgeText": "COMING SOON",
-      "links": {},
+      "badgeText": "TV + PHONE QUIZ",
+      "links": {
+        "play": "https://neon-pub-quiz.onrender.com/play",
+        "tv": "https://neon-pub-quiz.onrender.com/tv"
+      },
       "teaser": {
         "headline": "Proper British pub quiz night — fast phone buzzers, cheeky host & fresh weekly packs.",
         "bullets": [
