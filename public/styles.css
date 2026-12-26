@@ -685,3 +685,9 @@ body.hub-compact .hub-header {
   -webkit-tap-highlight-color: rgba(255,255,255,.2);
 }
 .hub-contact-row .hub-send-btn { position: relative; z-index: 41; pointer-events: auto; touch-action: manipulation; min-height: 46px; }
+
+/* 1-tap ⛶ Fullscreen toggle on /tv top bar (JS47) */
+.fsBtn[hidden]{display:none!important}
+.fsBtn{white-space:nowrap;cursor:pointer;font-weight:800}
+body:not(.tv-mode) .fsBtn{display:none!important}
+.fsBtn.on{border-color:var(--gold,#ffd23f)}

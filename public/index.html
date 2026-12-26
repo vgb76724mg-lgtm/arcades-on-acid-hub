@@ -72,6 +72,7 @@
           <button id="qrToggleBtn" class="pill-btn qr-toggle-btn" type="button" aria-expanded="false">📱 QR</button>
           <span id="hubSoundBar" class="hub-sound-bar" aria-label="Sound"></span>
           <button id="ownerBtn" class="pill-btn owner-btn" type="button" title="Owner Tile Switchboard" aria-label="Owner Tile Switchboard">⚙️ Owner</button>
+          <button id="fsBtn" class="pill-btn fsBtn" type="button" aria-label="Fullscreen" title="Fullscreen" data-testid="fullscreen-toggle" hidden>⛶ Fullscreen</button>
         </div>
       </div>
 
@@ -308,5 +309,39 @@
   <script>
     if ("serviceWorker" in navigator) window.addEventListener("load", () => { navigator.serviceWorker.register("/sw.js").catch(() => {}); });
   </script>
+<script src="/keepAwake.js?v=ka1"></script>
+<script>
+
+// ---- 1-tap ⛶ Fullscreen toggle (TV top bar), same as Neon Pub Quiz TV. Hidden when the browser can't do fullscreen. Credit: JS47 ----
+(function aoaTvFullscreen() {
+  const btn = document.getElementById("fsBtn");
+  if (!btn || btn.__aoaFsWired) return;
+  btn.__aoaFsWired = true;
+  const el = document.documentElement;
+  const supported = !!(el.requestFullscreen || el.webkitRequestFullscreen);
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+  if (!supported) { btn.hidden = true; return; }
+  btn.hidden = false;
+  btn.classList.remove("hidden");
+  const paint = () => {
+    const on = !!fsEl();
+    btn.textContent = on ? "🗗 Exit fullscreen" : "⛶ Fullscreen";
+    btn.setAttribute("aria-label", on ? "Exit fullscreen" : "Fullscreen");
+    btn.title = on ? "Exit fullscreen" : "Fullscreen";
+    btn.setAttribute("aria-pressed", String(on));
+    btn.classList.toggle("on", on);
+  };
+  btn.addEventListener("click", () => {
+    try {
+      if (fsEl()) { const ex = document.exitFullscreen || document.webkitExitFullscreen; if (ex) Promise.resolve(ex.call(document)).catch(() => {}); }
+      else { const rq = el.requestFullscreen || el.webkitRequestFullscreen; if (rq) Promise.resolve(rq.call(el)).catch(() => {});
+      }
+    } catch { /* ignore */ }
+  });
+  document.addEventListener("fullscreenchange", paint);
+  document.addEventListener("webkitfullscreenchange", paint);
+  paint();
+})();
+</script>
 </body>
 </html>
