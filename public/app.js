@@ -465,12 +465,18 @@ window.__hubAudio = hubAudio;
   idleTimer = setTimeout(sync, 900);
 })();
 
-
 /* Entry speed-up (24 Dec 2026, JS47): wake the game servers while the player browses the hub.
    Free Render services sleep when idle and can take 10-60s to wake, which is the long wait when entering a game.
-   A tiny cross-origin ping (no-cors, nothing read, nothing stored) starts that wake-up early. Throttled to once per 4 minutes. */
+   A tiny cross-origin ping (no-cors, nothing read, nothing stored) starts that wake-up early.
+   Tuned 26 Dec 2026 (JS47): waits for the game list, runs in idle time after first paint, staggered pings,
+   whole-hub sweep at most once per 5 minutes per browser session, and a card hover/touch pre-warms just that
+   game if it was not pinged in the last 2 minutes. Completely invisible. */
 (function warmGameServers() {
   const KEY = "aoa_hub_warm_at";
+  const ONE_KEY = "aoa_hub_warm_one";
+  const ALL_GAP = 5 * 60 * 1000;
+  const ONE_GAP = 2 * 60 * 1000;
+  const STAGGER_MS = 250;
   const originsOf = () => {
     const set = new Set();
     for (const g of (config.games || [])) {
@@ -481,32 +487,59 @@ window.__hubAudio = hubAudio;
     }
     return [...set];
   };
+  const readOne = () => { try { return JSON.parse(sessionStorage.getItem(ONE_KEY) || "{}") || {}; } catch { return {}; } };
+  const markOne = (o) => { try { const m = readOne(); m[o] = Date.now(); sessionStorage.setItem(ONE_KEY, JSON.stringify(m)); } catch { /* */ } };
   const ping = (o) => {
     try {
+      markOne(o);
       if (!document.querySelector('link[rel="preconnect"][href="' + o + '"]')) {
         const l = document.createElement("link"); l.rel = "preconnect"; l.href = o; l.crossOrigin = "anonymous"; document.head.appendChild(l);
       }
-      fetch(o + "/", { mode: "no-cors", cache: "no-store", credentials: "omit" }).catch(() => {});
+      // "/" is used because most game servers have no /health route; any reply (even a redirect) wakes a sleeping server.
+      fetch(o + "/", { mode: "no-cors", cache: "no-store", credentials: "omit", keepalive: false, priority: "low" }).catch(() => {});
     } catch { /* */ }
   };
   window.__aoaWarmGames = (only) => {
-    originsOf().filter((o) => !only || o === only).forEach(ping);
+    try { originsOf().filter((o) => !only || o === only).forEach(ping); } catch { /* */ }
+  };
+  // The game list arrives from /api/games shortly after load; never stamp the throttle before it is here.
+  const whenGamesReady = (fn, tries) => {
+    tries = tries || 0;
+    if ((config.games || []).length) { fn(); return; }
+    if (tries > 60) return;
+    setTimeout(() => whenGamesReady(fn, tries + 1), 250);
   };
   const warmAll = () => {
     let last = 0; try { last = Number(sessionStorage.getItem(KEY) || 0); } catch { /* */ }
-    if (Date.now() - last < 4 * 60 * 1000) return;
+    if (Date.now() - last < ALL_GAP) return;
+    const list = originsOf();
+    if (!list.length) return;
     try { sessionStorage.setItem(KEY, String(Date.now())); } catch { /* */ }
-    window.__aoaWarmGames();
+    list.forEach((o, i) => setTimeout(() => ping(o), i * STAGGER_MS));
   };
-  const start = () => setTimeout(warmAll, 800);
+  const idle = (fn) => {
+    try { if (typeof window.requestIdleCallback === "function") { window.requestIdleCallback(fn, { timeout: 2500 }); return; } } catch { /* */ }
+    setTimeout(fn, 600);
+  };
+  const start = () => setTimeout(() => idle(() => whenGamesReady(warmAll)), 800);
   if (document.readyState === "complete") start(); else window.addEventListener("load", start, { once: true });
-  // Opening a cabinet: ping that game straight away so it is awake by the time Play is tapped.
-  document.addEventListener("click", (e) => {
-    const tile = e.target && e.target.closest && e.target.closest(".tile");
-    if (!tile) return;
-    const g = (config.games || []).find((x) => x.id === tile.dataset.id);
-    const u = g && g.links && (g.links.play || g.links.tv);
-    if (!u) return;
-    try { window.__aoaWarmGames(new URL(u, location.href).origin); } catch { /* */ }
-  }, true);
+  // Hovering (mouse) or touching a cabinet pre-warms just that game, at most once per 2 minutes per game.
+  const warmTile = (e) => {
+    try {
+      const tile = e.target && e.target.closest && e.target.closest(".tile");
+      if (!tile) return;
+      const g = (config.games || []).find((x) => x.id === tile.dataset.id);
+      const u = g && g.links && (g.links.play || g.links.tv);
+      if (!u) return;
+      const o = new URL(u, location.href).origin;
+      if (o === location.origin || !/^https?:/.test(o)) return;
+      const at = Number(readOne()[o] || 0);
+      if (Date.now() - at < ONE_GAP) return;
+      ping(o);
+    } catch { /* */ }
+  };
+  document.addEventListener("pointerenter", warmTile, true);
+  document.addEventListener("touchstart", warmTile, { capture: true, passive: true });
+  // Opening a cabinet (click/tap) also pings that game straight away, same 2-minute per-game limit.
+  document.addEventListener("click", warmTile, true);
 })();
