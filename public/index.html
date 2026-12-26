@@ -251,6 +251,26 @@
     </div>
   </div>
 
+  <script>
+  // Save to Contacts: go straight to the inline vCard so iOS Safari opens the native Create New Contact card (no Share Sheet) (JS47).
+  (function () {
+    var VCF = "/arcades-on-acid.vcf";
+    window.__aoaSaveContact = function (e) {
+      if (e && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || (typeof e.button === "number" && e.button !== 0))) return;
+      if (e) e.preventDefault();
+      window.location.href = VCF;
+    };
+  })();
+    (function () {
+      function wire() {
+        var a = document.getElementById("hubContactBtn");
+        if (a && !a.__aoaWired) { a.__aoaWired = true; a.addEventListener("click", window.__aoaSaveContact); }
+      }
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", wire); else wire();
+    })();
+  </script>
+
+  <script src="/aoaWelcome.js?v=wel1"></script>
   <script type="module" src="/app.js"></script>
   <script type="module" src="/hubWallet.js"></script>
   <script src="/quickStart.js" defer></script>

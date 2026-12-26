@@ -101,15 +101,14 @@ export function createHubServer(options = {}) {
     "N:;Arcades on Acid;;;",
     "FN:Arcades on Acid",
     "ORG:Arcades on Acid",
-    "item1.URL:https://arcades-on-acid-hub.onrender.com/",
-    "item1.X-ABLabel:Arcades on Acid",
+    "URL:https://arcades-on-acid-hub.onrender.com/",
     "NOTE:Free pub arcade — Bingo, Pub Quiz, Poker, Pontoon, Roulette & On't Graft. Tap the link to pick your game! (JS47)",
     "END:VCARD",
     ""
   ].join("\r\n");
   app.get("/arcades-on-acid.vcf", (_req, res) => {
     res.setHeader("Content-Type", "text/vcard; charset=utf-8");
-    res.setHeader("Content-Disposition", 'inline; filename="Arcades-on-Acid.vcf"');
+    res.setHeader("Content-Disposition", 'inline; filename="arcades-on-acid.vcf"');
     res.setHeader("Cache-Control", "public, max-age=3600");
     res.send(AOA_VCARD);
   });
