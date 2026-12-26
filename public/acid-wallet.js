@@ -121,9 +121,14 @@
   function stripOwnerParam() {
     try {
       var u = new URL(location.href);
-      if (!u.searchParams.has("owner")) return;
+      // Strip "owner" (any value, even a mistyped PIN) plus "ownerPin"/"pin" if ever present,
+      // so the private unlock link never lingers in the address bar or gets shared.
+      var SECRET_KEYS = ["owner", "ownerpin", "pin"];
+      var keys = [];
+      u.searchParams.forEach(function (_v, k) { if (SECRET_KEYS.indexOf(k.toLowerCase()) !== -1 && keys.indexOf(k) === -1) keys.push(k); });
+      if (!keys.length) return;
       var pin = u.searchParams.get("owner");
-      u.searchParams.delete("owner");
+      keys.forEach(function (k) { u.searchParams.delete(k); });
       var q = u.searchParams.toString();
       history.replaceState(history.state, "", u.pathname + (q ? "?" + q : "") + u.hash);
       if (pin === OWNER_PIN) unlockOwner(pin);
