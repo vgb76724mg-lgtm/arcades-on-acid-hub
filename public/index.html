@@ -28,6 +28,43 @@
   <meta name="twitter:title" content="Arcades on Acid — Free Play Arcade & Pub Games" />
   <meta name="twitter:description" content="Perp Boy, Perpoker Face, Seaside 90-Ball Bingo, Acid Pontoon, and Acid Roulette — free play on phone or TV." />
   <meta name="twitter:image" content="https://arcades-on-acid-hub.onrender.com/og-arcades-on-acid.jpg?v=wip1" />
+  <script>
+  // OLL-535 (JS47): the Hub must always rest at the very top on phones, never scrolled down behind the header.
+  // Turn off the browser's scroll restoration (iOS Safari / in-app browsers restore ~100px on reload or Back),
+  // and snap to the top on load, on pageshow (incl. back/forward cache), and whenever the welcome card closes.
+  (function () {
+    if (/^\/tv(\/|$)/.test(location.pathname) || new URLSearchParams(location.search).get("tv") === "1") return;
+    try { if ("scrollRestoration" in history) history.scrollRestoration = "manual"; } catch (e) {}
+    var touched = false;
+    function markTouched() { touched = true; }
+    ["touchstart", "wheel", "keydown"].forEach(function (ev) { window.addEventListener(ev, markTouched, { passive: true }); });
+    function gameQuery() { try { return new URLSearchParams(location.search).has("game"); } catch (e) { return false; } }
+    function snapTop(force) {
+      // Don't fight a player who has already started scrolling, and leave the ?game=<id> tile highlight scroll alone.
+      if (!force && (touched || gameQuery())) return;
+      if (location.hash && !force) return;
+      try { if (document.activeElement && document.activeElement !== document.body && document.activeElement.blur && !document.getElementById("aoaWelcome")) document.activeElement.blur(); } catch (e) {}
+      try { window.scrollTo(0, 0); } catch (e) {}
+      try { document.documentElement.scrollTop = 0; if (document.body) document.body.scrollTop = 0; } catch (e) {}
+    }
+    function snapSoon(force) {
+      snapTop(force);
+      if (window.requestAnimationFrame) requestAnimationFrame(function () { snapTop(force); });
+      setTimeout(function () { snapTop(force); }, 60);
+      setTimeout(function () { snapTop(force); }, 250);
+    }
+    snapTop(false);
+    document.addEventListener("DOMContentLoaded", function () { snapSoon(false); });
+    window.addEventListener("load", function () { snapSoon(false); });
+    window.addEventListener("pageshow", function () { snapSoon(false); });
+    window.addEventListener("aoa-welcome-done", function () {
+      // Keyboard closing after the name box can leave iOS shifted; blur it and return to the top.
+      try { var a = document.activeElement; if (a && a.blur) a.blur(); } catch (e) {}
+      snapSoon(true);
+      setTimeout(function () { snapTop(true); }, 500);
+    });
+  })();
+  </script>
 </head>
 <body>
   <div class="bg-grid" aria-hidden="true"></div>

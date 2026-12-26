@@ -691,3 +691,11 @@ body.hub-compact .hub-header {
 .fsBtn{white-space:nowrap;cursor:pointer;font-weight:800}
 body:not(.tv-mode) .fsBtn{display:none!important}
 .fsBtn.on{border-color:var(--gold,#ffd23f)}
+
+/* OLL-535 (JS47): on phones the hub header is NOT sticky, so it scrolls away with the page and can never
+   sit over or tuck Row 1 (Perp Boy / Perpoker Face) banners behind it. Desktop and /tv keep the sticky header. */
+@media (max-width: 720px) {
+  .hub-header,
+  body.hub-compact .hub-header,
+  body:not(.tv-mode) .hub-header { position: static; top: auto; }
+}
