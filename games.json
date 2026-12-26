@@ -1,6 +1,6 @@
 {
   "hubTitle": "ARCADES ON ACID",
-  "hubSubtitle": "5 free browser games on phone or TV — no download, no sign-up. Play solo or text a link to mates & family.",
+  "hubSubtitle": "free browser games on phone or TV — no download, no sign-up. Play solo or text a link to mates & family.",
   "games": [
     {
       "id": "perp-boy",
@@ -202,7 +202,9 @@
         "/art/prichard.png"
       ],
       "badgeText": "PLAYABLE · FUN TOKENS",
-      "links": { "play": "/ont-graft" },
+      "links": {
+        "play": "/ont-graft"
+      },
       "teaser": {
         "headline": "Classic 90s British pub fruit machine vibes — strictly free play-money.",
         "bullets": [
@@ -213,16 +215,42 @@
       }
     },
     {
+      "id": "thrybergh-blackjack",
+      "title": "Thrybergh Blackjack",
+      "tagline": "7-Card British Shedding Card Game · Free Fun Chips",
+      "status": "playable",
+      "category": "UK Card Room",
+      "players": "2–7P · TV + Phones",
+      "accent": "#27a05f",
+      "accent2": "#f3dc9a",
+      "artType": "emblem",
+      "emblem": "blackjack",
+      "avatars": [],
+      "badgeText": "TV + PHONE TABLE",
+      "links": {
+        "play": "https://thrybergh-blackjack.onrender.com/play",
+        "tv": "https://thrybergh-blackjack.onrender.com/tv"
+      },
+      "teaser": {
+        "headline": "Proper pub-table card shedding on green felt — free fun chips, no real money.",
+        "bullets": [
+          "Big phone card hand tucked at the bottom of the screen, tap or flick to play",
+          "Scan the TV QR code to join the table — no logins, no app installs",
+          "House bots fill empty seats so a landlord can deal straight away"
+        ]
+      }
+    },
+    {
       "id": "acid-quiz-night",
-      "title": "Acid Quiz Night",
-      "tagline": "British Pub Trivia · Live TV Board & Phone Buzzers",
+      "title": "Neon Pub Quiz",
+      "tagline": "Neon Pub Quiz · Live TV Board & Phone Answers",
       "status": "playable",
       "category": "Pub Quiz",
       "players": "1–20P · TV + Phones",
       "accent": "#00d4ff",
       "accent2": "#ffd166",
       "artType": "emblem",
-      "emblem": "quiz",
+      "emblem": "neonquiz",
       "avatars": [
         "/art/gav.png",
         "/art/karen.png"
