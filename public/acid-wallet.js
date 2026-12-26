@@ -110,6 +110,7 @@
     var first = !d.ownerRecognised;
     d.ownerRecognised = true;
     d.guestPreview = false;
+    if (d.guest && d.guest.name === OWNER_PIN) { d.guest.name = ""; d.guest.saved = false; }
     if (first && !(d.ownerBalance > 0)) d.ownerBalance = OWNER_START;
     if (!d.ownerMedals || !d.ownerMedals.length) d.ownerMedals = [FOUNDER];
     save(d);
@@ -170,7 +171,8 @@
     saveGuest: function (name) {
       var nm = cleanName(name);
       if (!nm) return { ok: false, msg: "Pop in a player name first \uD83D\uDE42" };
-      if (isReservedName(nm)) return { ok: false, reserved: true, msg: RESERVED_MSG };
+      if (nm === OWNER_PIN) return unlockOwner(nm);
+      if (isReservedName(nm)) return { ok: false, reserved: true, msg: RESERVED_MSG + " If that\u2019s you, pop your Owner PIN below \uD83D\uDC51" };
       var d = load(); d.guest.name = nm; d.guest.saved = true; save(d); emit();
       return { ok: true, msg: "Saved \u2014 welcome, " + nm + "!" };
     },
@@ -307,8 +309,13 @@
     if (gf) gf.onsubmit = function (e) {
       e.preventDefault();
       var r = AcidWallet.saveGuest(drawer.querySelector("#awGuestName").value);
-      if (!r.ok) { var keep = drawer.querySelector("#awGuestName").value; flash(r.msg, "err"); var inp = drawer.querySelector("#awGuestName"); if (inp) { inp.value = keep; inp.focus(); } }
-      else flash(r.msg, "ok");
+      if (!r.ok) {
+        var keep = drawer.querySelector("#awGuestName").value;
+        if (r.reserved) ui.pinOpen = true;
+        flash(r.msg, "err");
+        if (r.reserved) { var pinInp = drawer.querySelector("#awPin"); if (pinInp) pinInp.focus(); }
+        else { var inp = drawer.querySelector("#awGuestName"); if (inp) { inp.value = keep; inp.focus(); } }
+      } else flash(r.msg, "ok");
     };
     var pt = drawer.querySelector("#awPinToggle");
     if (pt) pt.onclick = function () {
