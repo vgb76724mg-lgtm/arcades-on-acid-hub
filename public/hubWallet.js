@@ -40,7 +40,7 @@ function boot() {
   const header = document.querySelector(".hub-header");
   if (!header) return;
   const chip = document.createElement("section");
-  chip.className = "aoaHubWallet"; chip.id = "hubWallet"; chip.dataset.testid = "hub-wallet"; chip.setAttribute("aria-label", "Acid Wallet profile");
+  chip.className = "aoaHubWallet"; chip.id = "hubWallet"; chip.dataset.testid = "hub-wallet"; chip.setAttribute("aria-label", "Player profile");
   header.after(chip);
 
   const modal = document.createElement("div");
@@ -53,11 +53,11 @@ function boot() {
     if (p.hasProfile) {
       chip.classList.remove("hwNew");
       chip.innerHTML = '<img class="hwAv" alt="" src="' + esc(p.avatarSrc) + '"><div class="hwText"><div class="hwName" data-testid="hub-wallet-name">👛 ' + esc(p.name) + (p.owner ? ' <span style="font-size:12px;color:#ffd23f">👑 owner</span>' : "") + '</div>' +
-        '<div class="hwChips" data-testid="hub-wallet-chips">🪙 ' + fmtChips(p.chips) + ' Acid Chips</div><div class="hwSub">Acid Wallet · picked up automatically on this phone</div></div>' +
+        '<div class="hwChips" data-testid="hub-wallet-chips">🪙 ' + fmtChips(p.chips) + ' Acid Chips</div></div>' +
         '<button type="button" id="hwSwitch" data-testid="hub-switch-player">Switch player</button>';
     } else {
       chip.classList.add("hwNew");
-      chip.innerHTML = '<img class="hwAv" alt="" src="' + castSrc("perp_boy") + '"><div class="hwText"><div class="hwName">👛 Your Acid Wallet</div><div class="hwSub">Set up your player name + sprite once — every game picks it up.</div></div>' +
+      chip.innerHTML = '<img class="hwAv" alt="" src="' + castSrc("perp_boy") + '"><div class="hwText"><div class="hwName">👛 Pick your name</div><div class="hwSub">Set up your player name + sprite once — every game picks it up.</div></div>' +
         '<button type="button" id="hwSwitch" data-testid="hub-setup-profile">Set up</button>';
     }
     chip.querySelector("#hwSwitch").onclick = () => openModal();
@@ -78,7 +78,7 @@ function boot() {
   }
   function renderModal(msg) {
     const p = getProfile();
-    modal.innerHTML = '<div class="hwCard"><h2>👛 ' + (p.hasProfile ? "SWITCH PLAYER / EDIT" : "SET UP YOUR ACID WALLET") + '</h2>' +
+    modal.innerHTML = '<div class="hwCard"><h2>👛 ' + (p.hasProfile ? "SWITCH PLAYER / EDIT" : "PICK YOUR NAME") + '</h2>' +
       '<label for="hwName">Player name</label><input type="text" id="hwName" maxlength="16" autocomplete="off" placeholder="Your nickname" value="' + esc(draft.name) + '">' +
       '<label>Your sprite <small style="font-weight:400">(or make one from a selfie)</small></label>' + castGrid(draft.sprite, draft.selfie) +
       '<div class="hwBtns"><label>🤳 Selfie → sprite<input type="file" id="hwSelfie" accept="image/*" capture="user" hidden></label>' +

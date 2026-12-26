@@ -68,7 +68,7 @@ function boot() {
     if (p && p.hasProfile) {
       av.src = p.avatarSrc; av.hidden = false; ico.hidden = true;
       nm.textContent = p.name;
-      $("hubProfileChip").setAttribute("aria-label", "Profile and Acid Wallet: " + p.name);
+      $("hubProfileChip").setAttribute("aria-label", "Profile: " + p.name);
       if (sub) sub.textContent = p.name + " · 🪙 " + fmtChips(p.chips) + " fun chips";
     } else {
       av.hidden = true; ico.hidden = false; nm.textContent = "Profile";

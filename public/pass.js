@@ -152,7 +152,7 @@ async function renderOrder(id, tries = 0) {
     <h1>${esc(j.tierName)} unlocked!</h1>
     <p>All Arcades on Acid games are unlocked on your pass.</p>
     <div class="chips-big">+${fmt(j.chips)} fun chips</div>
-    <p class="wallet-line">${credit.added ? "Added to your Acid Wallet" : "Already in your Acid Wallet"} · balance ${fmt(credit.balance)} fun chips</p>
+    <p class="wallet-line">${credit.added ? "Added to your chips" : "Already in your chips"} · balance ${fmt(credit.balance)} fun chips</p>
     ${guests.length ? "<p>Your <strong>" + guests.length + " guest passes</strong> are ready below.</p>" : ""}
     ${j.mode === "demo" ? '<div class="demo-tag">PREVIEW · NO PAYMENT TAKEN</div>' : ""}
     <p class="order-ref">Order ${esc(j.orderId)}</p>`;
@@ -216,7 +216,7 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeQr();
 
 // ---------- guest claim ----------
 const LEGAL = '<p class="claim-legal"><strong>Fun only:</strong> chips and Bonus Bandit tokens are strictly fun-only play tokens with zero cash-out, zero real-world money value and no real-money prizes. ' +
-  'Guest passes are <strong>one-way gifts</strong>: once claimed, this pass locks to your wallet and can\'t be passed on, transferred or resold.</p>';
+  'Guest passes are <strong>one-way gifts</strong>: once claimed, this pass locks to your phone and can\'t be passed on, transferred or resold.</p>';
 
 async function renderClaim(code) {
   show("claimView");
@@ -280,9 +280,9 @@ function claimedSuccess(j, balance, revisit) {
   card.innerHTML = `
     <div class="gift">🎉</div>
     <h1>Guest Pass claimed!</h1>
-    <p>${revisit ? "This pass is already yours." : "Welcome" + (j.name ? ", " + esc(j.name) : "") + "!"} Your All-Games Guest Pass is locked to this phone's wallet.</p>
+    <p>${revisit ? "This pass is already yours." : "Welcome" + (j.name ? ", " + esc(j.name) : "") + "!"} Your All-Games Guest Pass is saved on this phone.</p>
     <div class="chips-big">+${fmt(j.chips)} fun chips pre-loaded</div>
-    <p class="wallet-line">Acid Wallet balance: ${fmt(balance)} fun chips</p>
+    <p class="wallet-line">🪙 ${fmt(balance)} fun chips</p>
     <a class="btn btn-play" href="/">🕹️ Play Games</a>` + LEGAL;
 }
 

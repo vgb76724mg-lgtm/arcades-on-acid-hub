@@ -49,7 +49,7 @@
             <span class="hub-free-mini" aria-label="Free play, no real money">FREE PLAY</span>
           </div>
           <div class="hub-top-actions">
-            <button id="hubProfileChip" class="hub-profile-chip" type="button" aria-haspopup="dialog" aria-label="Profile and Acid Wallet">
+            <button id="hubProfileChip" class="hub-profile-chip" type="button" aria-haspopup="dialog" aria-label="Profile">
               <img id="hubProfileAv" class="hub-profile-av" alt="" hidden />
               <span class="hub-profile-ico" id="hubProfileIco" aria-hidden="true">👤</span>
               <span class="hub-profile-name" id="hubProfileName">Profile</span>
@@ -59,7 +59,10 @@
         </div>
         <p class="hub-subtitle" id="hubSubtitle">5 free browser games on phone or TV — no download, no sign-up. Play solo or text a link to mates &amp; family.</p>
         <div class="hub-menu-hint" id="hubMenuHint" role="status" hidden>New here? Tap <strong>☰ Menu</strong> for your profile, how it works &amp; QR</div>
-        <a class="hub-contact-btn" id="hubContactBtn" href="/arcades-on-acid.vcf">📇 Save to Contacts</a>
+        <span class="hub-contact-row" id="hubContactRow">
+          <a class="hub-contact-btn" id="hubContactBtn" href="/arcades-on-acid.vcf">📇 Save to Contacts</a>
+          <button class="hub-contact-btn hub-send-btn" id="hubSendFriendBtn" type="button" data-testid="hub-send-friend">📨 Send to a friend</button>
+        </span>
         <!-- Header controls: shown inline on /tv; moved inside the ☰ Menu sheet on phone/desktop hub -->
         <div class="header-actions" id="headerActions">
           <a id="viewToggleBtn" class="pill-btn" href="/tv">📺 TV Mode</a>
@@ -111,7 +114,7 @@
         <button class="hub-menu-close" id="hubMenuClose" type="button" aria-label="Close menu">✕</button>
       </div>
       <div class="hub-menu-list">
-        <button class="hub-menu-item" id="menuProfileBtn" type="button"><span class="hub-menu-ico" aria-hidden="true">👤</span><span class="hub-menu-text"><strong>Profile &amp; Acid Wallet</strong><small id="menuProfileSub">Name, sprite &amp; fun chips</small></span></button>
+        <button class="hub-menu-item" id="menuProfileBtn" type="button"><span class="hub-menu-ico" aria-hidden="true">👤</span><span class="hub-menu-text"><strong>Profile</strong><small id="menuProfileSub">Name, sprite &amp; fun chips</small></span></button>
         <button class="hub-menu-item" id="menuHowBtn" type="button" aria-haspopup="dialog"><span class="hub-menu-ico" aria-hidden="true">❓</span><span class="hub-menu-text"><strong>How It Works</strong><small>4 quick steps</small></span></button>
         <button class="hub-menu-item" id="menuQrBtn" type="button" aria-haspopup="dialog"><span class="hub-menu-ico" aria-hidden="true">📱</span><span class="hub-menu-text"><strong>QR Code &amp; Share</strong><small>Scan or send the link</small></span></button>
         <a class="hub-menu-item" id="menuTvBtn" href="/tv"><span class="hub-menu-ico" aria-hidden="true">📺</span><span class="hub-menu-text"><strong>TV Mode</strong><small>Big-screen living-room view</small></span></a>
@@ -149,7 +152,7 @@
           <h2 class="qs-title" id="quickStartTitle"><span aria-hidden="true">✨</span> How it works</h2>
         </div>
         <ol class="qs-steps">
-          <li><button class="qs-step" type="button" data-qs="1"><span class="qs-num" aria-hidden="true">1</span><span class="qs-text"><strong>Make a profile</strong><span>Pick your name &amp; avatar — instant Acid Wallet</span></span></button></li>
+          <li><button class="qs-step" type="button" data-qs="1"><span class="qs-num" aria-hidden="true">1</span><span class="qs-text"><strong>Make a profile</strong><span>Pick your name &amp; avatar</span></span></button></li>
           <li><button class="qs-step" type="button" data-qs="2"><span class="qs-num" aria-hidden="true">2</span><span class="qs-text"><strong>Pick a game &amp; play</strong><span>Bingo, Quiz, Poker, Pontoon, Roulette, Perp Boy &amp; On't Graft</span></span></button></li>
           <li><button class="qs-step" type="button" data-qs="3"><span class="qs-num" aria-hidden="true">3</span><span class="qs-text"><strong>Add friends &amp; play live</strong><span>Scan the TV QR or share a room link</span></span></button></li>
           <li><a class="qs-step" data-qs="4" href="/passes"><span class="qs-num" aria-hidden="true">4</span><span class="qs-text"><strong>Win a free pass</strong><span>Keep it or gift it by text, QR code, or link!</span><em class="qs-note">Free play · no cash · passes preview</em></span></a></li>
@@ -251,23 +254,47 @@
     </div>
   </div>
 
+  <!-- Save to Contacts: plain native <a href="/arcades-on-acid.vcf"> link (no JS preventDefault / location change), so iOS Safari and in-app browsers open the inline vCard contact card (JS47). -->
+
   <script>
-  // Save to Contacts: go straight to the inline vCard so iOS Safari opens the native Create New Contact card (no Share Sheet) (JS47).
+  // Send to a friend (Hub): opens the phone's share sheet (WhatsApp / Messages / Mail); desktop copies the Hub link (JS47).
   (function () {
-    var VCF = "/arcades-on-acid.vcf";
-    window.__aoaSaveContact = function (e) {
-      if (e && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || (typeof e.button === "number" && e.button !== 0))) return;
-      if (e) e.preventDefault();
-      window.location.href = VCF;
-    };
+    function legacyCopy(text) {
+      try {
+        var ta = document.createElement("textarea"); ta.value = text; ta.setAttribute("readonly", "");
+        ta.style.position = "fixed"; ta.style.top = "-1000px"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
+        var ok = document.execCommand("copy"); document.body.removeChild(ta); return ok;
+      } catch (e) { return false; }
+    }
+    function copyLink(btn, url) {
+      var done = function (ok) {
+        var old = btn.getAttribute("data-label") || btn.innerHTML;
+        btn.setAttribute("data-label", old);
+        btn.textContent = ok ? "Link copied!" : "Copy: " + url.replace(/^https?:\/\//, "");
+        clearTimeout(btn.__t); btn.__t = setTimeout(function () { btn.innerHTML = old; }, 2000);
+      };
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(url).then(function () { done(true); }, function () { done(legacyCopy(url)); });
+      else done(legacyCopy(url));
+    }
+    function wire() {
+      var btn = document.getElementById("hubSendFriendBtn");
+      if (!btn || btn.__aoaWired) return;
+      btn.__aoaWired = true;
+      btn.addEventListener("click", function () {
+        var url = location.origin + "/";
+        if (typeof navigator.share === "function") {
+          try {
+            var p = navigator.share({ title: "Arcades on Acid", text: "Come play Arcades on Acid!", url: url });
+            if (p && p.catch) p.catch(function (err) { if (!(err && err.name === "AbortError")) copyLink(btn, url); });
+            return;
+          } catch (e) { /* fall through to copy */ }
+        }
+        copyLink(btn, url);
+      });
+    }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", wire); else wire();
   })();
-    (function () {
-      function wire() {
-        var a = document.getElementById("hubContactBtn");
-        if (a && !a.__aoaWired) { a.__aoaWired = true; a.addEventListener("click", window.__aoaSaveContact); }
-      }
-      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", wire); else wire();
-    })();
   </script>
 
   <script src="/aoaWelcome.js?v=wel1"></script>

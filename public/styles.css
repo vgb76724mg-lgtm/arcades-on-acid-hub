@@ -651,7 +651,10 @@ body.tv-mode .hub-brand-line { display: block; }
   text-decoration: none; cursor: pointer;
 }
 .hub-contact-btn:active { transform: translateY(1px); }
-body.tv-mode .hub-contact-btn { display: none; }
+body.tv-mode .hub-contact-btn, body.tv-mode .hub-contact-row { display: none; }
+.hub-contact-row { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.hub-contact-row .hub-contact-btn { margin: 2px 0 6px; }
+.hub-send-btn { border-color: rgba(124,240,107,.55); }
 
 /* ?game=<id> entry highlight: bright gold/neon ring + gentle pulse for ~6s (JS47) */
 .tile.tile-highlight {
@@ -666,3 +669,19 @@ body.tv-mode .hub-contact-btn { display: none; }
   50% { box-shadow: 0 0 0 10px rgba(255, 79, 216, .8), 0 0 40px 14px rgba(255, 224, 102, 1), 0 0 64px 20px rgba(0, 240, 255, .7); }
 }
 @media (prefers-reduced-motion: reduce) { .tile.tile-highlight { animation: none; } }
+
+/* OLL-506 sticky hub header (JS47): keep ARCADES ON ACID, profile, Menu and Save to Contacts reachable after scrolling on iOS */
+body.hub-compact .hub-header {
+  position: -webkit-sticky; position: sticky; top: 0; z-index: 40;
+  background: linear-gradient(180deg, #0a0716 0%, #0a0716 88%, rgba(10,7,22,.92) 100%);
+  padding-top: max(4px, env(safe-area-inset-top));
+  padding-bottom: 4px;
+  margin-left: -12px; margin-right: -12px; padding-left: 12px; padding-right: 12px;
+}
+/* Save to Contacts bar: big clean tap target, always on top of nearby content, taps enabled */
+#hubContactBtn.hub-contact-btn {
+  position: relative; z-index: 41; pointer-events: auto; touch-action: manipulation;
+  min-height: 46px; padding: 8px 16px; font-size: 15px;
+  -webkit-tap-highlight-color: rgba(255,255,255,.2);
+}
+.hub-contact-row .hub-send-btn { position: relative; z-index: 41; pointer-events: auto; touch-action: manipulation; min-height: 46px; }

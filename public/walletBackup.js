@@ -73,16 +73,16 @@ async function decodeCode(input) {
   if (m) s = decodeURIComponent(m[1]);
   s = s.replace(/\s+/g, "");
   const dot = s.lastIndexOf(".");
-  if (dot < 2) throw new Error("That doesn't look like a wallet backup code.");
+  if (dot < 2) throw new Error("That doesn't look like a backup code.");
   const body = s.slice(0, dot), sum = s.slice(dot + 1);
   const kind = body[0];
   let bytes = bytesFromB64url(body.slice(1));
   if (kind === "Z") bytes = await inflate(bytes);
-  else if (kind !== "J") throw new Error("That doesn't look like a wallet backup code.");
+  else if (kind !== "J") throw new Error("That doesn't look like a backup code.");
   const json = new TextDecoder().decode(bytes);
   if (checksum(json) !== sum) throw new Error("That backup code looks incomplete — copy the whole link or code.");
   const snap = JSON.parse(json);
-  if (!snap || snap.v !== 1 || typeof snap.w !== "object" || !snap.w) throw new Error("That backup code isn't a wallet backup.");
+  if (!snap || snap.v !== 1 || typeof snap.w !== "object" || !snap.w) throw new Error("That isn't a backup code.");
   return snap;
 }
 
@@ -137,7 +137,7 @@ let pendingMsg = null; // message to show after a link restore
 function buildSection() {
   const sec = document.createElement("div");
   sec.className = "wbSec"; sec.id = "walletBackup"; sec.dataset.testid = "wallet-backup";
-  sec.innerHTML = '<h3>📲 Move / Back Up Wallet</h3>' +
+  sec.innerHTML = '<h3>📲 Move to a New Phone / Back Up</h3>' +
     '<p>This phone remembers you automatically — no password. Moving phones or cleared your browser? Save a backup.</p>' +
     '<div class="wbRow"><button type="button" class="wbGold" id="wbCopyLink" data-testid="wallet-backup-copy">🔗 Copy Backup Link</button></div>' +
     '<div class="wbOut" id="wbOut" hidden>' +
@@ -148,7 +148,7 @@ function buildSection() {
     '<div class="wbRestore">' +
       '<label for="wbRestoreIn">Restore on this phone</label>' +
       '<input type="text" id="wbRestoreIn" data-testid="wallet-restore-input" placeholder="Paste backup link or code" autocomplete="off" autocapitalize="off" spellcheck="false">' +
-      '<div class="wbRow" style="margin-top:6px"><button type="button" id="wbRestoreBtn" data-testid="wallet-restore-btn">♻️ Restore wallet</button></div>' +
+      '<div class="wbRow" style="margin-top:6px"><button type="button" id="wbRestoreBtn" data-testid="wallet-restore-btn">♻️ Restore</button></div>' +
     '</div>' +
     '<div class="wbMsg" id="wbMsg" role="status"></div>';
   const msg = (t, bad) => { const m = sec.querySelector("#wbMsg"); m.textContent = t || ""; m.classList.toggle("bad", !!bad); };
@@ -171,7 +171,7 @@ function buildSection() {
     try {
       const snap = await decodeCode(sec.querySelector("#wbRestoreIn").value);
       const prof = restoreSnap(snap);
-      msg("Wallet restored ✓ " + prof.name + " · 🪙 " + fmtChips(prof.chips));
+      msg("Restored ✓ " + prof.name + " · 🪙 " + fmtChips(prof.chips));
       setTimeout(() => location.reload(), 900);
     } catch (e) { msg(e && e.message ? e.message : "Couldn't read that backup.", true); }
   };
@@ -198,7 +198,7 @@ async function boot() {
     try {
       const snap = await decodeCode(code);
       const prof = restoreSnap(snap);
-      pendingMsg = { text: "Wallet restored ✓ " + prof.name + " · 🪙 " + fmtChips(prof.chips), bad: false };
+      pendingMsg = { text: "Restored ✓ " + prof.name + " · 🪙 " + fmtChips(prof.chips), bad: false };
     } catch (e) {
       pendingMsg = { text: e && e.message ? e.message : "Couldn't read that backup link.", bad: true };
     }

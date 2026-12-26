@@ -121,11 +121,11 @@
             title: "🎁 GIFT PASS WON — PASS IT TO A MATE!", detail: o.passName + " · gift only · free Club Pass unlock" };
         } else {
           award = { type: "pass", tokens: 0, pass: o.pass, passName: o.passName,
-            title: "🎟️ " + o.passName + " WON!", detail: "Added to your Acid Wallet · free Club Pass unlock" };
+            title: "🎟️ " + o.passName + " WON!", detail: "Saved on this phone · free Club Pass unlock" };
         }
       } else {
         // Private hopper empty: clean fun-token fallback, nothing disclosed.
-        award = { type: "tokens", tokens: o.fallback, title: "+" + o.fallback.toLocaleString("en-GB") + " ACID TOKENS!", detail: "Fun Acid Tokens added to your wallet" };
+        award = { type: "tokens", tokens: o.fallback, title: "+" + o.fallback.toLocaleString("en-GB") + " ACID TOKENS!", detail: "Fun Acid Tokens added to your chips" };
       }
     } else if (o.kind === "again") {
       award = { type: "tokens", tokens: o.tokens, extraSpin: true, title: "SPIN AGAIN! +" + o.tokens + " ACID TOKENS", detail: "One more go on the prize wheel" };

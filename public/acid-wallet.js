@@ -209,14 +209,14 @@
       pill.classList.add("aw-owner");
       pill.innerHTML = '<img class="aw-pill-av" alt="" src="' + OWNER_AVATAR + '">' +
         '<span class="aw-pill-txt"><span class="aw-pill-name">Gav \uD83D\uDC51</span><span class="aw-pill-bal" data-testid="aw-pill-balance">' + fmt(s.balance) + ' <small>TKNS</small></span></span>';
-      pill.setAttribute("aria-label", "Acid Wallet: Gav, owner, " + fmt(s.balance) + " tokens");
+      pill.setAttribute("aria-label", "Player: Gav, owner, " + fmt(s.balance) + " tokens");
     } else {
       pill.classList.remove("aw-owner");
-      var label = s.isGuestSaved && s.name ? esc(s.name) : "Acid Wallet";
+      var label = s.isGuestSaved && s.name ? esc(s.name) : "Player";
       pill.innerHTML = '<span class="aw-pill-ico" aria-hidden="true">\uD83D\uDCB3</span>' +
         '<span class="aw-pill-txt"><span class="aw-pill-name">' + label + '</span>' +
         (s.isGuestSaved ? '<span class="aw-pill-bal">' + fmt(s.balance) + ' <small>TKNS</small></span>' : '') + '</span>';
-      pill.setAttribute("aria-label", "Acid Wallet" + (s.isGuestSaved ? ": " + s.name : ""));
+      pill.setAttribute("aria-label", "Player" + (s.isGuestSaved ? ": " + s.name : ""));
     }
   }
 
@@ -261,7 +261,7 @@
       body =
         '<div class="aw-id">' +
           '<div class="aw-av-wrap"><img class="aw-av" id="awOwnerAvatar" alt="Gav the plasterer" src="' + OWNER_AVATAR + '"><span class="aw-crown" aria-hidden="true">\uD83D\uDC51</span></div>' +
-          '<div class="aw-id-txt"><div class="aw-kicker">ACID WALLET</div><div class="aw-name" data-testid="aw-name">Gav <span class="aw-owner-badge">\uD83D\uDC51 OWNER</span></div>' +
+          '<div class="aw-id-txt"><div class="aw-kicker">PLAYER</div><div class="aw-name" data-testid="aw-name">Gav <span class="aw-owner-badge">\uD83D\uDC51 OWNER</span></div>' +
           medalsHtml(s.medals) + '</div>' +
         '</div>' +
         '<div class="aw-balance-card"><div class="aw-balance" data-testid="aw-balance">' + fmt(s.balance) + '</div><div class="aw-balance-lbl">ACID TOKENS</div>' +
@@ -271,16 +271,16 @@
           '<button type="button" class="aw-btn aw-btn-gold" id="awTopUp">\u21BA Top Up to 200,000</button>' +
           '<div class="aw-row"><button type="button" class="aw-btn" id="awPreview">\uD83D\uDC41\uFE0F Guest Preview</button>' +
           '<button type="button" class="aw-btn aw-btn-dim" id="awLock">\uD83D\uDD12 Lock owner</button></div>' +
-          '<div class="aw-hint">Guest Preview shows the wallet as walk-ins see it. This phone stays recognised as Gav.</div></div>';
+          '<div class="aw-hint">Guest Preview shows what walk-ins see. This phone stays recognised as Gav.</div></div>';
     } else {
       var back = s.guestPreview
-        ? '<button type="button" class="aw-btn aw-btn-gold aw-back" id="awBackOwner">\uD83D\uDC51 Back to Owner Wallet (Gav)</button><div class="aw-hint">Guest Preview on \u2014 this is how walk-in players see the wallet.</div>'
+        ? '<button type="button" class="aw-btn aw-btn-gold aw-back" id="awBackOwner">\uD83D\uDC51 Back to Owner (Gav)</button><div class="aw-hint">Guest Preview on \u2014 this is how walk-in players see it.</div>'
         : "";
       body =
         '<div class="aw-id">' +
           '<div class="aw-av-wrap aw-av-guest"><span class="aw-guest-ico" aria-hidden="true">\uD83D\uDCB3</span></div>' +
-          '<div class="aw-id-txt"><div class="aw-kicker">ACID WALLET</div><div class="aw-name" data-testid="aw-name">' + (s.isGuestSaved ? esc(s.name) : "Walk-in Guest") + '</div>' +
-          '<div class="aw-guest-sub">' + (s.isGuestSaved ? "Saved on this phone" : "Create your free Acid Wallet") + '</div></div>' +
+          '<div class="aw-id-txt"><div class="aw-kicker">PLAYER</div><div class="aw-name" data-testid="aw-name">' + (s.isGuestSaved ? esc(s.name) : "Walk-in Guest") + '</div>' +
+          '<div class="aw-guest-sub">' + (s.isGuestSaved ? "Saved on this phone" : "Pick your name") + '</div></div>' +
         '</div>' +
         back +
         '<div class="aw-balance-card"><div class="aw-balance" data-testid="aw-balance">' + fmt(s.balance) + '</div><div class="aw-balance-lbl">ACID TOKENS</div>' +
@@ -297,7 +297,7 @@
             '<button type="submit" class="aw-btn" id="awPinGo">Unlock</button></form>');
     }
     drawer.innerHTML = '<div class="aw-card' + (s.owner ? " aw-card-owner" : "") + '" role="dialog" aria-modal="true" aria-labelledby="awTitle">' +
-      '<div class="aw-head"><h2 id="awTitle">\uD83D\uDC5B Acid Wallet</h2><button type="button" class="aw-close" aria-label="Close Acid Wallet">\u2715</button></div>' +
+      '<div class="aw-head"><h2 id="awTitle">\uD83D\uDC64 Your Profile</h2><button type="button" class="aw-close" aria-label="Close">\u2715</button></div>' +
       body + msg +
       '<div class="aw-foot">ARCADES ON ACID \u00B7 JS47 \u00B7 FREE PLAY ONLY</div></div>';
 
@@ -307,7 +307,7 @@
     var pv = drawer.querySelector("#awPreview");
     if (pv) pv.onclick = function () { ui.msg = ""; AcidWallet.previewAsGuest(true); };
     var lk = drawer.querySelector("#awLock");
-    if (lk) lk.onclick = function () { ui.msg = ""; AcidWallet.lockOwner(); flash("Owner wallet locked on this phone.", "ok"); };
+    if (lk) lk.onclick = function () { ui.msg = ""; AcidWallet.lockOwner(); flash("Owner locked on this phone.", "ok"); };
     var bk = drawer.querySelector("#awBackOwner");
     if (bk) bk.onclick = function () { ui.msg = ""; AcidWallet.previewAsGuest(false); };
     var gf = drawer.querySelector("#awGuestForm");

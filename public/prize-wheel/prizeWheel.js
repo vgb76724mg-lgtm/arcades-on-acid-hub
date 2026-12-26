@@ -545,15 +545,15 @@
     if (a.type === "tokens") {
       var bal = Wallet.addTokens(a.tokens, "Prize Wheel · " + res.outcome.label);
       if (a.spins) Wallet.addSpins(a.spins);
-      credited = "Acid Wallet: 🪙 " + fmt(bal);
+      credited = "🪙 " + fmt(bal) + " chips";
     } else if (a.type === "pass") {
       Wallet.addPass(a.pass, a.passName, "prize-wheel");
-      credited = "🎟️ " + a.passName + " saved to your Acid Wallet";
+      credited = "🎟️ " + a.passName + " saved on this phone";
     } else if (a.type === "gift") {
       var gifts = lsGet(GIFT_KEY, {});
       gifts[a.giftCode] = { tier: a.pass, name: a.passName, at: Date.now(), claimed: false, from: deviceId(), winner: WINNER || "" };
       lsSet(GIFT_KEY, gifts);
-      credited = "Your wallet stays as it is · 🪙 " + fmt(Wallet.balance());
+      credited = "Your chips stay as they are · 🪙 " + fmt(Wallet.balance());
     }
     paintWallet();
     show("viewResult");
@@ -645,7 +645,7 @@
         btn.onclick = function () {
           claimedRemote.push(code); lsSet("aoa_prize_wheel_claimed_v1", claimedRemote.slice(-200));
           Wallet.addPass(pk === "day" || pk === "weekend" || pk === "vip" ? pk : "mate", pName, "gift:" + code);
-          btn.hidden = true; $("claimTitle").textContent = "🎉 MATE PASS CLAIMED!"; $("claimDetail").textContent = "Saved to your Acid Wallet · fun only, £0 cash value";
+          btn.hidden = true; $("claimTitle").textContent = "🎉 MATE PASS CLAIMED!"; $("claimDetail").textContent = "Saved on this phone · fun only, £0 cash value";
           fanfare(); confetti();
         };
         return;
@@ -662,7 +662,7 @@
       if (!gs[code] || gs[code].claimed) { btn.hidden = true; $("claimTitle").textContent = "🔒 ALREADY CLAIMED"; return; }
       gs[code].claimed = true; gs[code].claimedAt = Date.now(); lsSet(GIFT_KEY, gs);
       Wallet.addPass(gft.tier, gft.name, "gift:" + code);
-      btn.hidden = true; $("claimTitle").textContent = "🎉 " + gft.name + " CLAIMED!"; $("claimDetail").textContent = "Saved to your Acid Wallet · fun only, £0 cash value";
+      btn.hidden = true; $("claimTitle").textContent = "🎉 " + gft.name + " CLAIMED!"; $("claimDetail").textContent = "Saved on this phone · fun only, £0 cash value";
       fanfare(); confetti();
     };
   }
