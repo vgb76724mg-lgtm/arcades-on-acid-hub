@@ -93,6 +93,27 @@ export function createHubServer(options = {}) {
   mountPassRoutes(app);
   app.use(express.json({ limit: "64kb" }));
 
+
+  // 1-tap "Save to Contacts" card (vCard 3.0, CRLF line endings for iOS Contacts). Public Hub link only (JS47).
+  const AOA_VCARD = [
+    "BEGIN:VCARD",
+    "VERSION:3.0",
+    "N:;Arcades on Acid;;;",
+    "FN:Arcades on Acid",
+    "ORG:Arcades on Acid",
+    "item1.URL:https://arcades-on-acid-hub.onrender.com/",
+    "item1.X-ABLabel:Arcades on Acid",
+    "NOTE:Free pub arcade — Bingo, Pub Quiz, Poker, Pontoon, Roulette & On't Graft. Tap the link to pick your game! (JS47)",
+    "END:VCARD",
+    ""
+  ].join("\r\n");
+  app.get("/arcades-on-acid.vcf", (_req, res) => {
+    res.setHeader("Content-Type", "text/vcard; charset=utf-8");
+    res.setHeader("Content-Disposition", 'attachment; filename="Arcades-on-Acid.vcf"');
+    res.setHeader("Cache-Control", "public, max-age=3600");
+    res.send(AOA_VCARD);
+  });
+
   // Static files
   app.get("/manifest.webmanifest", (_req, res) => {
     res.type("application/manifest+json");

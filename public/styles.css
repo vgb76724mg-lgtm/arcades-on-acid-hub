@@ -642,3 +642,27 @@ body.tv-mode .hub-brand-line { display: block; }
 
 /* Wider screens keep the title on one line */
 @media (min-width: 521px) { body.hub-compact .hub-title .hub-title-l2 { display: inline; } }
+/* 1-tap Save to Contacts, subtle pill in the hub top area (JS47) */
+.hub-contact-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 36px; margin: 2px 0 6px; padding: 5px 12px; border-radius: 999px;
+  border: 1.5px solid var(--line); background: rgba(255,255,255,.04);
+  color: var(--text); font: inherit; font-weight: 800; font-size: 13px;
+  text-decoration: none; cursor: pointer;
+}
+.hub-contact-btn:active { transform: translateY(1px); }
+body.tv-mode .hub-contact-btn { display: none; }
+
+/* ?game=<id> entry highlight: bright gold/neon ring + gentle pulse for ~6s (JS47) */
+.tile.tile-highlight {
+  position: relative; z-index: 2;
+  outline: 4px solid #ffe066;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px rgba(255, 79, 216, .55), 0 0 28px 8px rgba(255, 224, 102, .85), 0 0 46px 14px rgba(0, 240, 255, .45);
+  animation: tileHighlightPulse 1.2s ease-in-out 5;
+}
+@keyframes tileHighlightPulse {
+  0%, 100% { box-shadow: 0 0 0 6px rgba(255, 79, 216, .55), 0 0 28px 8px rgba(255, 224, 102, .85), 0 0 46px 14px rgba(0, 240, 255, .45); }
+  50% { box-shadow: 0 0 0 10px rgba(255, 79, 216, .8), 0 0 40px 14px rgba(255, 224, 102, 1), 0 0 64px 20px rgba(0, 240, 255, .7); }
+}
+@media (prefers-reduced-motion: reduce) { .tile.tile-highlight { animation: none; } }

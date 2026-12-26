@@ -283,6 +283,52 @@ async function loadGames() {
   const res = await fetch("/api/games", { cache: "no-store" });
   config = await res.json();
   renderGrid();
+  highlightGameFromQuery();
+}
+
+// ?game=<id> (e.g. the Seaside Bingo contact-card link ?game=bingo): scroll that tile into view
+// and ring it with a gold/neon pulse for ~6 seconds, then tidy the address bar (JS47).
+const GAME_QUERY_ALIASES = {
+  bingo: "seaside-bingo", "seaside-bingo": "seaside-bingo", "90-ball": "seaside-bingo",
+  quiz: "acid-quiz-night", "pub-quiz": "acid-quiz-night", "neon-pub-quiz": "acid-quiz-night",
+  poker: "perpoker-face", perpoker: "perpoker-face", "perpoker-face": "perpoker-face",
+  pontoon: "acid-pontoon", roulette: "acid-roulette",
+  graft: "pub-fruit-bandit", "ont-graft": "pub-fruit-bandit", "ontgraft": "pub-fruit-bandit",
+  perp: "perp-boy", "perp-boy": "perp-boy",
+};
+let gameHighlightDone = false;
+function normGameKey(s) {
+  return String(s || "").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+function findGameForQuery(raw) {
+  const key = normGameKey(raw);
+  if (!key) return null;
+  const games = config.games || [];
+  const alias = GAME_QUERY_ALIASES[key];
+  if (alias && games.some((g) => g.id === alias)) return alias;
+  const exact = games.find((g) => normGameKey(g.id) === key);
+  if (exact) return exact.id;
+  const partial = games.filter((g) => g.status !== "hidden" && (normGameKey(g.id).split("-").includes(key) || normGameKey(g.title).split("-").includes(key)));
+  return partial.length === 1 ? partial[0].id : null;
+}
+function highlightGameFromQuery() {
+  if (gameHighlightDone) return;
+  const params = new URLSearchParams(location.search);
+  const raw = params.get("game");
+  if (!raw) return;
+  gameHighlightDone = true;
+  const id = findGameForQuery(raw);
+  const tile = id && document.querySelector('#tileGrid .tile[data-id="' + CSS.escape(id) + '"]');
+  if (tile) {
+    tile.classList.add("tile-highlight");
+    tile.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    setTimeout(() => tile.classList.remove("tile-highlight"), 6000);
+  }
+  try {
+    params.delete("game");
+    const q = params.toString();
+    history.replaceState(history.state, "", location.pathname + (q ? "?" + q : "") + location.hash);
+  } catch { /* address bar tidy is optional */ }
 }
 
 function wireEvents() {
