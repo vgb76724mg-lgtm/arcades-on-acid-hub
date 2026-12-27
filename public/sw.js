@@ -32,7 +32,7 @@ self.addEventListener("fetch", (e) => {
   }
   // network-first for HTML, API, scripts and styles
   e.respondWith(fetch(req).then((res) => {
-    if (res && res.ok && (req.mode === "navigate" || url.pathname === "/" || url.pathname === "/tv")) {
+    if (res && res.ok && !url.pathname.startsWith("/friend/") && (req.mode === "navigate" || url.pathname === "/" || url.pathname === "/tv")) {
       const copy = res.clone();
       caches.open(PAGE_CACHE).then((c) => c.put(req, copy));
     }
