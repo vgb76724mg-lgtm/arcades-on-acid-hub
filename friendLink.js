@@ -23,25 +23,35 @@ export const FRIEND_TARGETS = {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DEFAULT_DAYS = 14;
-const PEPPER = "aoa-friend-link-v1"; // not secret on its own; combined with the owner PIN
+// Signing secret: a strong random value in the Render env var AOA_FRIEND_SECRET (never the owner PIN).
+// If it is missing or shorter than 32 characters, friend links fail closed: none can be made or opened.
+const SECRET_ENV = "AOA_FRIEND_SECRET";
+const MIN_SECRET_LEN = 32;
+
+export function friendSecret() {
+  const s = String(process.env[SECRET_ENV] || "").trim();
+  return s.length >= MIN_SECRET_LEN ? s : null;
+}
 
 const b64u = (buf) => Buffer.from(buf).toString("base64url");
 
-function signingKey(pin) {
-  return crypto.createHash("sha256").update(PEPPER + "|" + String(pin || "")).digest();
+function signingKey(secret) {
+  return crypto.createHmac("sha256", String(secret)).update("aoa-friend-link-v2").digest();
 }
 
-function sign(body, pin) {
-  return b64u(crypto.createHmac("sha256", signingKey(pin)).update(body).digest()).slice(0, 32);
+function sign(body, secret) {
+  return b64u(crypto.createHmac("sha256", signingKey(secret)).update(body).digest()).slice(0, 32);
 }
 
-export function makeToken({ target, iat, exp, pin }) {
+export function makeToken({ target, iat, exp, secret = friendSecret() }) {
+  if (!secret || String(secret).length < MIN_SECRET_LEN) throw new Error("Friend link secret missing");
   const id = crypto.randomBytes(6).toString("base64url");
   const body = ["1", target, String(iat), String(exp), id].join(".");
-  return body + "." + sign(body, pin);
+  return body + "." + sign(body, secret);
 }
 
-export function readToken(token, pin) {
+export function readToken(token, secret = friendSecret()) {
+  if (!secret || String(secret).length < MIN_SECRET_LEN) return null;
   if (typeof token !== "string" || token.length > 200) return null;
   const parts = token.split(".");
   if (parts.length !== 6) return null;
@@ -51,7 +61,7 @@ export function readToken(token, pin) {
   const exp = Number(expS);
   if (!Number.isFinite(iat) || !Number.isFinite(exp)) return null;
   const body = [v, target, iatS, expS, id].join(".");
-  const want = Buffer.from(sign(body, pin));
+  const want = Buffer.from(sign(body, secret));
   const got = Buffer.from(String(sig));
   if (want.length !== got.length || !crypto.timingSafeEqual(want, got)) return null;
   return { target, iat, exp, id };
@@ -127,7 +137,7 @@ export function mountFriendLinks(app, options = {}) {
   }
 
   function checkToken(target, token) {
-    const info = readToken(token, getOwnerPin());
+    const info = readToken(token);
     if (!info || info.target !== target) return { ok: false, reason: "invalid" };
     if (now() >= info.exp) return { ok: false, reason: "expired", info };
     if (info.iat <= cutoffs()[target].effective) return { ok: false, reason: "killed", info };
@@ -162,7 +172,7 @@ export function mountFriendLinks(app, options = {}) {
         killDurable: c[t].effective === 0 ? true : c[t].durable >= c[t].runtime,
       };
     }
-    res.set("Cache-Control", "no-store").json({ ok: true, defaultDays: DEFAULT_DAYS, targets });
+    res.set("Cache-Control", "no-store").json({ ok: true, defaultDays: DEFAULT_DAYS, secretReady: !!friendSecret(), targets });
   });
 
   // Owner: create a link (default 14 days, owner dial 1-60 days)
@@ -170,12 +180,13 @@ export function mountFriendLinks(app, options = {}) {
     if (!ownerOk(req, res)) return;
     const target = typeof req.body?.target === "string" ? req.body.target : "hub";
     if (!FRIEND_TARGETS[target]) return res.status(400).json({ ok: false, error: "Unknown target" });
+    if (!friendSecret()) return res.status(503).json({ ok: false, error: "Friend links are not set up yet" });
     let days = Number(req.body?.days);
     if (!Number.isFinite(days) || days <= 0) days = DEFAULT_DAYS;
     days = Math.min(60, Math.max(1, Math.round(days)));
     const iat = now();
     const exp = iat + days * DAY_MS;
-    const token = makeToken({ target, iat, exp, pin: getOwnerPin() });
+    const token = makeToken({ target, iat, exp });
     const url = publicBase(req) + "/friend/" + target + "/" + token;
     res.set("Cache-Control", "no-store").json({ ok: true, target, url, token, createdAt: iat, expiresAt: exp, days });
   });
