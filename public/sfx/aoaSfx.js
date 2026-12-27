@@ -22,6 +22,7 @@
     slideDown: "whistle_slide_down.mp3",
     tennis: "crowd_tennis_clap.mp3",
     football: "crowd_football_cheer.mp3",
+    buzzer: "false_call_buzzer.mp3", // existing original comic buzzer (wins only)
     retro: "loop_retro_arcade_16s.mp3",
     perpBmx: "perp_80s_bmx_synthfunk.mp3",
     perpHouseFunk: "perp_french_house_funk.mp3",
@@ -30,7 +31,7 @@
     perp1221: "perp_1221_v2.mp3"
   };
   var BEDS = ["perpBmx", "perp1221", "perpTwilightSynth", "perpHouseFunk", "perpNoirBell", "retro"];
-  var STINGERS = ["bell", "bellWin", "jackpot", "airhorn", "clown", "wah", "refWhistle", "slideUp", "slideDown", "tennis", "football"];
+  var STINGERS = ["bell", "bellWin", "jackpot", "airhorn", "clown", "wah", "refWhistle", "slideUp", "slideDown", "tennis", "football", "buzzer"];
   var GAP_MS = 3500;
   var levelFn = function () { return 1; };
   var gestured = false, busyUntil = 0, lastStart = -1e9;

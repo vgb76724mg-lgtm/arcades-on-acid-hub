@@ -5,6 +5,8 @@
 // gentle fairground bed, and a compact top-right 🔊 volume pill popover. No samples, no borrowed audio.
 
 const VERSION = "aoa-fairground-kit-v3";
+// 27 Dec 2026 (Gavin): entrance Hub background music cut entirely.
+const HUB_MUSIC_BED_OFF = true;
 
 function lsGet(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch { return null; } }
 function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* */ } }
@@ -367,7 +369,10 @@ export function createAoaAudio(opts = {}) {
     } catch { /* */ }
     listeners.forEach((l) => l());
   }
+  // 27 Dec 2026 (Gavin): entrance Hub background music cut entirely. The melodic fairground bed never starts;
+  // occasional sound effects (distant siren, till chimes, glass collector) and tap sounds are kept.
   function syncBed() {
+    if (HUB_MUSIC_BED_OFF) { stopBed(); return; }
     const should = wanted && state.fairOn && !hidden && unlocked;
     if (!should) { stopBed(); return; }
     const c = ac(); if (!c || bed) return;
@@ -474,7 +479,7 @@ export function mountVolumePill(host, opts = {}) {
   pop.hidden = true;
 
   const hasMusic = typeof opts.getMusicOn === "function" && typeof opts.setMusicOn === "function";
-  const hasFair = !!opts.aoa;
+  const hasFair = !!opts.aoa && !HUB_MUSIC_BED_OFF; // fairground-ambience toggle hidden: its music bed is gone
 
   pop.innerHTML = `
     <div class="aoa-vol-row">

@@ -1,4 +1,4 @@
-import { createAoaAudio, mountVolumePill } from "/aoaFairground.js";
+import { createAoaAudio, mountVolumePill } from "/aoaFairground.js?v=wins1";
 const $ = (id) => document.getElementById(id);
 
 const isTvMode = window.location.pathname.startsWith("/tv") || new URLSearchParams(window.location.search).get("tv") === "1";
@@ -447,9 +447,11 @@ const hubAudio = createAoaAudio({
   storageKey: "aoa_hub_fairground_v2",
   fairDefault: true,
   fairVolDefault: 0.45,
-  glassCollector: true,
-  distantSiren: true,
-  distantTill: true,
+  // 27 Dec 2026: pub laps (door, pots, till, Manu) now come one at a time from /sfx/hubPubAtmos.js, so the
+  // separate automatic glass / till / siren timers are off and nothing overlaps another lap.
+  glassCollector: false,
+  distantSiren: false,
+  distantTill: false,
   isMuted: () => hubSound.muted || hubSound.volume <= 0.001,
   getVolume: () => hubSound.volume,
 });
