@@ -35,13 +35,17 @@
   (function () {
     if (/^\/tv(\/|$)/.test(location.pathname) || new URLSearchParams(location.search).get("tv") === "1") return;
     try { if ("scrollRestoration" in history) history.scrollRestoration = "manual"; } catch (e) {}
-    var touched = false;
-    function markTouched() { touched = true; }
-    ["touchstart", "wheel", "keydown"].forEach(function (ev) { window.addEventListener(ev, markTouched, { passive: true }); });
+    // A tap (touchstart) is NOT a scroll. iOS in-app Safari can restore a ~header-height scroll
+    // after load, and a tap must not cancel the snap back to the top. Only a real drag/wheel/key does.
+    var userScrolled = false;
+    var guardUntil = Date.now() + 5000;
+    function markUserScroll() { userScrolled = true; }
+    ["touchmove", "wheel", "keydown"].forEach(function (ev) { window.addEventListener(ev, markUserScroll, { passive: true }); });
+    function armGuard(ms) { guardUntil = Math.max(guardUntil, Date.now() + (ms || 5000)); }
     function gameQuery() { try { return new URLSearchParams(location.search).has("game"); } catch (e) { return false; } }
     function snapTop(force) {
       // Don't fight a player who has already started scrolling, and leave the ?game=<id> tile highlight scroll alone.
-      if (!force && (touched || gameQuery())) return;
+      if (!force && (userScrolled || gameQuery())) return;
       if (location.hash && !force) return;
       try { if (document.activeElement && document.activeElement !== document.body && document.activeElement.blur && !document.getElementById("aoaWelcome")) document.activeElement.blur(); } catch (e) {}
       try { window.scrollTo(0, 0); } catch (e) {}
@@ -52,16 +56,43 @@
       if (window.requestAnimationFrame) requestAnimationFrame(function () { snapTop(force); });
       setTimeout(function () { snapTop(force); }, 60);
       setTimeout(function () { snapTop(force); }, 250);
+      setTimeout(function () { snapTop(force); }, 600);
+      setTimeout(function () { snapTop(force); }, 1200);
+      setTimeout(function () { snapTop(force); }, 2200);
+    }
+    // Late iOS / in-app scroll restoration can land after the load timers and park the page
+    // about one header-height down, which hides ARCADES ON ACID / Menu / Save to Contacts.
+    // While the player has not dragged, put any restored offset back to the top.
+    function currentScroll() {
+      var y = window.scrollY || window.pageYOffset || 0;
+      var d = document.documentElement ? document.documentElement.scrollTop : 0;
+      var b = document.body ? document.body.scrollTop : 0;
+      return Math.max(y, d, b);
+    }
+    function onMaybeRestoredScroll() {
+      if (userScrolled || gameQuery()) return;
+      if (Date.now() > guardUntil) return;
+      if (location.hash) return;
+      if (currentScroll() > 0) snapTop(false);
+    }
+    window.addEventListener("scroll", onMaybeRestoredScroll, { passive: true });
+    document.addEventListener("scroll", onMaybeRestoredScroll, { passive: true, capture: true });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("scroll", onMaybeRestoredScroll, { passive: true });
+      window.visualViewport.addEventListener("resize", onMaybeRestoredScroll, { passive: true });
     }
     snapTop(false);
     document.addEventListener("DOMContentLoaded", function () { snapSoon(false); });
-    window.addEventListener("load", function () { snapSoon(false); });
-    window.addEventListener("pageshow", function () { snapSoon(false); });
+    window.addEventListener("load", function () { armGuard(5000); snapSoon(false); });
+    window.addEventListener("pageshow", function () { armGuard(5000); snapSoon(false); });
     window.addEventListener("aoa-welcome-done", function () {
       // Keyboard closing after the name box can leave iOS shifted; blur it and return to the top.
       try { var a = document.activeElement; if (a && a.blur) a.blur(); } catch (e) {}
+      userScrolled = false;
+      armGuard(5000);
       snapSoon(true);
       setTimeout(function () { snapTop(true); }, 500);
+      setTimeout(function () { snapTop(true); }, 1200);
     });
   })();
   </script>
