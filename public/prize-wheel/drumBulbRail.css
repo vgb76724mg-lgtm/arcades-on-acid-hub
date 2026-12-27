@@ -1,0 +1,8 @@
+/* Drum bulb picture-rail (JS47): reuses the Seaside 90-Ball Bingo fairground win celebration bulbs
+   from bingo_90ball/public/css/bingo.css (.fgBulb / fgChase) and winLights.js colours.
+   Separate layer around the vertical prize drum frame. No sirens. */
+.drumBulbRail{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:visible}
+.drumBulbRail .fgBulb{position:absolute;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0 14%,var(--bc) 42%,color-mix(in srgb,var(--bc) 55%,#000) 100%);box-shadow:0 0 6px 2px var(--bc),0 0 16px 5px color-mix(in srgb,var(--bc) 70%,transparent);animation:fgChase .56s steps(1,end) infinite}
+@keyframes fgChase{0%,49%{opacity:1;filter:brightness(1.25)}50%,100%{opacity:.28;filter:brightness(.6)}}
+.drumBulbRail.railSpin .fgBulb{animation-duration:.36s;box-shadow:0 0 8px 3px var(--bc),0 0 22px 8px color-mix(in srgb,var(--bc) 80%,transparent)}
+@media (prefers-reduced-motion: reduce){.drumBulbRail .fgBulb{animation:none;opacity:1}}

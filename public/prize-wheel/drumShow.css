@@ -1,0 +1,11 @@
+/* Acid Big Drum 18-tile layer (JS47) */
+#drumWrap,#spinWrap,#drum18Canvas{touch-action:none;overscroll-behavior:contain}
+#drum18Canvas{cursor:grab}
+.drumFeelDials label{font-size:14px}
+.drumFeelDials input[type=range]{width:100%}
+/* TV / landscape: PULL TO SPIN sits directly below the drum, centred (was stranded at the far right) */
+@media (min-width:760px) and (orientation:landscape), (min-width:1000px){
+  #viewDrum:not([hidden]){display:flex;flex-direction:column;align-items:center}
+  #viewDrum .drumWrap{width:100%;flex:1 1 auto;min-height:0}
+  #viewDrum #drumPullBtn{align-self:center;margin:2px auto 0}
+}

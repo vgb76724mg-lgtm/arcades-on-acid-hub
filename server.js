@@ -93,6 +93,151 @@ export function createHubServer(options = {}) {
   mountPassRoutes(app);
   app.use(express.json({ limit: "64kb" }));
 
+  // ---- AOA shared player wallet relay (27 Dec 2026, local, JS47) ----
+  // Keeps one player's ledger of wallet changes so the Hub and games on separate onrender.com sites share one wallet.
+  // Keyed by a random player id made on the phone (never the name). Entries merge by id, so repeats never duplicate.
+  // Memory only: on free hosting a restart clears it, and each phone re-sends its own copy on its next visit.
+  const aoaWalletStore = new Map(); // pid -> { ledger, at }
+  const AOA_WALLET_TTL = 1000 * 60 * 60 * 24 * 60;
+  function aoaWalletCors(req, res) {
+    const o = String(req.headers.origin || "");
+    if (/^https:\/\/[a-z0-9-]+\.onrender\.com$/.test(o) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o)) {
+      res.setHeader("Access-Control-Allow-Origin", o);
+      res.setHeader("Vary", "Origin");
+    }
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+    res.setHeader("Cache-Control", "no-store");
+  }
+  function aoaWalletMerge(dst, src) {
+    dst.e = dst.e || {}; dst.li = dst.li || {}; dst.fr = dst.fr || {};
+    if (src && typeof src.fx === "number" && src.fx > (dst.fx || 0)) dst.fx = src.fx;
+    if (src && typeof src.m === "string" && !dst.m) dst.m = src.m.slice(0, 20);
+    if (src && typeof src.n === "string" && src.n) dst.n = src.n.slice(0, 16);
+    if (src && src.pass && typeof src.pass === "object") { const rk = { free: 0, bronze: 1, silver: 2, gold: 3 }; if (!dst.pass || (rk[src.pass.level] || 0) > (rk[dst.pass.level] || 0)) dst.pass = src.pass; }
+    if (src && src.e && typeof src.e === "object") for (const k of Object.keys(src.e).slice(0, 5000)) {
+      const v = src.e[k];
+      if (!dst.e[k] && v && typeof v.d === "number" && isFinite(v.d) && typeof v.f === "string") dst.e[k] = { f: v.f.slice(0, 40), d: v.d };
+    }
+    if (src && src.li && typeof src.li === "object") for (const k of Object.keys(src.li).slice(0, 2000)) {
+      const v = src.li[k];
+      if (!v || typeof v !== "object") continue;
+      const cur = dst.li[k];
+      if (!cur) dst.li[k] = { l: String(v.l || "").slice(0, 40), v: v.v, gone: !!v.gone };
+      else {
+        if (v.gone) cur.gone = true;
+        if (v.v && cur.v && v.v.status && cur.v.status === "sent" && v.v.status !== "sent") cur.v = v.v;
+      }
+    }
+    if (src && src.fr && typeof src.fr === "object") for (const k of Object.keys(src.fr).slice(0, 50)) {
+      const n = Math.max(0, Math.round(Number(src.fr[k]) || 0));
+      if (!(dst.fr[k] >= n)) dst.fr[k] = n;
+    }
+    return dst;
+  }
+  function aoaWalletSweep() {
+    const now = Date.now();
+    for (const [k, v] of aoaWalletStore) if (now - v.at > AOA_WALLET_TTL) aoaWalletStore.delete(k);
+    if (aoaWalletStore.size > 20000) { const first = aoaWalletStore.keys().next().value; aoaWalletStore.delete(first); }
+  }
+  app.options("/api/aoa-wallet/:pid", (req, res) => { aoaWalletCors(req, res); res.status(204).end(); });
+  app.get("/api/aoa-wallet/:pid", (req, res) => {
+    aoaWalletCors(req, res);
+    const pid = String(req.params.pid || "");
+    if (!/^[a-z0-9]{16,40}$/.test(pid)) return res.status(400).json({ ok: false });
+    const hit = aoaWalletStore.get(pid);
+    res.json({ ok: true, ledger: hit ? hit.ledger : null, held: hit ? aoaHeldTotal(hit) : 0 });
+  });
+  app.post("/api/aoa-wallet/:pid", express.json({ limit: "256kb" }), (req, res) => {
+    aoaWalletCors(req, res);
+    const pid = String(req.params.pid || "");
+    if (!/^[a-z0-9]{16,40}$/.test(pid)) return res.status(400).json({ ok: false });
+    const body = req.body && typeof req.body === "object" ? req.body : {};
+    if (body.p !== pid) return res.status(400).json({ ok: false });
+    const hit = aoaWalletStore.get(pid) || { ledger: { e: {}, li: {}, fr: {}, fx: 0 }, at: Date.now() };
+    aoaWalletMerge(hit.ledger, body);
+    hit.at = Date.now();
+    aoaWalletStore.set(pid, hit);
+    aoaWalletSweep();
+    res.json({ ok: true, ledger: hit.ledger, held: aoaHeldTotal(hit) });
+  });
+
+  // ===== AOA TABLE WALLET (OLL-549, 27 Dec 2026, JS47) — Pontoon / Poker / Roulette tables use the shared wallet =====
+  // Isolated layer. Chips put on a table are moved OUT of the shared ledger into that table session ("held"), so the
+  // same chips can't be spent at a second table or in another game. Table results change the held amount; leaving,
+  // refreshing or disconnecting moves the held chips back into the ledger. Wallet total = ledger chips + held chips.
+  // Adjustable: AOA_TABLE_STALE_MS = a table session not heard from for this long is cashed back automatically.
+  const AOA_TABLE_STALE_MS = 1000 * 60 * 3;
+  const AOA_TABLE_START = 5000;
+  function aoaLedgerChips(led) {
+    let t = AOA_TABLE_START;
+    for (const k of Object.keys(led.e || {})) { const v = led.e[k]; if (v && v.f === "chips") t += Number(v.d) || 0; }
+    return Math.max(0, Math.round(t));
+  }
+  function aoaHeldTotal(hit) {
+    let t = 0; const tb = hit.tables || {};
+    for (const sid of Object.keys(tb)) if (tb[sid].open) t += tb[sid].held || 0;
+    return t;
+  }
+  function aoaTableEntry(hit, d, tag) {
+    if (!d) return;
+    hit.ledger.e = hit.ledger.e || {};
+    hit.seq = (hit.seq || 0) + 1;
+    hit.ledger.e["tbl-" + tag + "-" + Date.now().toString(36) + "-" + hit.seq] = { f: "chips", d };
+  }
+  function aoaTableSweepStale(hit) {
+    const now = Date.now(); const tb = hit.tables || {};
+    for (const sid of Object.keys(tb)) {
+      const s = tb[sid];
+      if (s.open && now - s.at > AOA_TABLE_STALE_MS) { aoaTableEntry(hit, s.held, "back"); s.open = false; s.held = 0; s.gen++; }
+    }
+  }
+  function aoaTableView(hit, sid) {
+    const s = (hit.tables || {})[sid];
+    const ledger = aoaLedgerChips(hit.ledger), held = aoaHeldTotal(hit);
+    return { ok: true, ledger: hit.ledger, held, available: ledger, combined: ledger + held, seat: s ? { open: !!s.open, held: s.held || 0, gen: s.gen || 0 } : null };
+  }
+  app.options("/api/aoa-table/:pid", (req, res) => { aoaWalletCors(req, res); res.status(204).end(); });
+  app.post("/api/aoa-table/:pid", express.json({ limit: "16kb" }), (req, res) => {
+    aoaWalletCors(req, res);
+    const pid = String(req.params.pid || "");
+    if (!/^[a-z0-9]{16,40}$/.test(pid)) return res.status(400).json({ ok: false });
+    const b = req.body && typeof req.body === "object" ? req.body : {};
+    const sid = String(b.sid || "");
+    if (!/^[A-Za-z0-9_-]{4,64}$/.test(sid)) return res.status(400).json({ ok: false });
+    const hit = aoaWalletStore.get(pid) || { ledger: { e: {}, li: {}, fr: {}, fx: 0 }, at: Date.now() };
+    hit.ledger.e = hit.ledger.e || {};
+    hit.tables = hit.tables || {};
+    aoaTableSweepStale(hit);
+    const op = String(b.op || "");
+    let s = hit.tables[sid];
+    const stack = Math.max(0, Math.round(Number(b.stack) || 0));
+    if (op === "open") {
+      if (s && s.open) { s.gen = (s.gen || 0) + 1; s.at = Date.now(); } // same tab came back: keep its chips
+      else {
+        const avail = aoaLedgerChips(hit.ledger);
+        s = hit.tables[sid] = { open: true, held: avail, gen: ((s && s.gen) || 0) + 1, at: Date.now(), game: String(b.game || "").slice(0, 16) };
+        aoaTableEntry(hit, -avail, "out");
+      }
+    } else if (s && s.open && (b.gen === undefined || Number(b.gen) === s.gen)) {
+      if (op === "sync") { s.held = stack; s.at = Date.now(); }
+      else if (op === "beat") { s.at = Date.now(); }
+      else if (op === "topup") {
+        const avail = aoaLedgerChips(hit.ledger);
+        if (avail > 0) { aoaTableEntry(hit, -avail, "out"); s.held += avail; }
+        s.at = Date.now();
+      } else if (op === "close") {
+        if (typeof b.stack === "number") s.held = stack;
+        aoaTableEntry(hit, s.held, "back");
+        s.open = false; s.held = 0; s.gen++; s.at = Date.now();
+      }
+    }
+    hit.at = Date.now();
+    aoaWalletStore.set(pid, hit);
+    res.json(aoaTableView(hit, sid));
+  });
+  // ===== end AOA TABLE WALLET =====
+
 
   // 1-tap "Save to Contacts" card (vCard 3.0, CRLF line endings for iOS Contacts). Public Hub link only (JS47).
   const AOA_VCARD = [

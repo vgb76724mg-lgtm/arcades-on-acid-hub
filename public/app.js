@@ -193,8 +193,15 @@ function openGameModal(gameId) {
       const a = document.createElement("a");
       a.className = cls;
       a.href = url;
-      a.target = "_blank";
-      a.rel = "noopener noreferrer";
+      // OLL-553 (JS47): phone game launches open in the SAME tab so the phone's back button and the in-game
+      // pause menu's "Back to Arcades Hub" return here. TV launches still open separately (the phone stays on the Hub).
+      const aoaPhone = window.matchMedia && (window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 900);
+      if (key === "tv" || !aoaPhone) {
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+      } else {
+        a.addEventListener("click", () => { try { sessionStorage.setItem("aoa_hub_return_v1", location.origin + "/"); } catch (e) {} });
+      }
       a.textContent = label;
       a.dataset.launch = key;
       actions.appendChild(a);

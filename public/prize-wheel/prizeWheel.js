@@ -131,13 +131,28 @@
   function clunk() { tone(95, 0.22, "sine", 0.5, 0, 40); noise(0.07, 480, 0.35); tone(1700, 0.05, "triangle", 0.1, 0.02); }
   function fanfare() { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.28, "triangle", 0.22, i * 0.11); }); noise(0.3, 5000, 0.12); }
   function iosTaptic() { var lab = $("pwHapticLabel"); if (lab) { try { lab.click(); } catch (e) {} } }
+  // Haptic layer (Gavin, 26 Dec 2026): the knock turns down / mutes once the volume is at or below halfway.
+  // Follows the Hub 🔊 volume pill (aoa_hub_sound_v1) and the player "Phone knock" switch (aoa_hub_haptics_v1). JS47.
+  var PW_HAPTIC_KEY = "aoa_hub_haptics_v1";
+  function pwHapticsOn() { try { return localStorage.getItem(PW_HAPTIC_KEY) !== "off"; } catch (e) { return true; } }
+  function hapticAllowed() {
+    try {
+      if (!pwHapticsOn()) return false;
+      var s = JSON.parse(localStorage.getItem("aoa_hub_sound_v1") || "{}") || {};
+      if (s.muted === true) return false;
+      var v = typeof s.volume === "number" && isFinite(s.volume) ? s.volume : 0.75;
+      return v > 0.5;
+    } catch (e) { return false; }
+  }
   var lastHap = -1e9, hapCount = 0;
   function haptic(strong) {
+    if (!hapticAllowed()) return;
     try { if (typeof navigator.vibrate === "function") navigator.vibrate(strong ? [24, 26, 16] : 12); } catch (e) {}
     iosTaptic(); hapCount++;
   }
   function hapticTick() {
     var now = performance.now(); if (now - lastHap < 45) return; lastHap = now;
+    if (!hapticAllowed()) return;
     try { if (typeof navigator.vibrate === "function") navigator.vibrate(10); } catch (e) {}
     iosTaptic(); hapCount++;
   }
@@ -202,6 +217,8 @@
   // ================= 3D BIG DRUM =================
   var D = { built: false, phi: 0, mode: "idle", raf: 0, lastPeg: -1, spinFrom: 0, spinTo: 0, t0: 0, dur: 0, result: null, nudge0: 0, geom: null };
   var N = 20, STEP = 2 * Math.PI / N, LOT = 10;
+  var SHOW = window.AoaDrumShow || null; // 18-tile show drum layer (JS47)
+  if (SHOW) { N = SHOW.N; STEP = SHOW.STEP; LOT = 0; }
   var COL = {
     tokens: ["#ffd98a", "#f39a12", "#9c4c00"], blue: ["#8cbcff", "#1f55d6", "#091c70"], teal: ["#8ff6ee", "#0f9e9a", "#034245"],
     green: ["#a6f7a4", "#1f9a3c", "#054a1a"], mystery: ["#ffa6e4", "#c4208f", "#58083f"], purple: ["#d0adff", "#6a2cc4", "#280a60"],
@@ -210,7 +227,7 @@
   };
   var PANEL_COL = ["green", "blue", "teal", "tokens", "day", "mystery", "blue", "tokens", "teal", "purple", "lottery", "jackpot", "weekend", "teal", "green", "gold", "vip", "again", "tokens", "jackpot"];
   function mod(a, n) { return ((a % n) + n) % n; }
-  function drumIndexAt(phi) { return mod(LOT + Math.round(phi / STEP), N); }
+  function drumIndexAt(phi) { if (SHOW) return SHOW.centreSlot(phi); return mod(LOT + Math.round(phi / STEP), N); }
   function pegAt(phi) { return Math.floor(phi / STEP + 0.5); }
   function E_(n, a, p) { var e = document.createElementNS(NS, n); for (var k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; }
 
@@ -243,7 +260,7 @@
       var g = E_("g", {}, face);
       var r = E_("rect", { x: 58, width: 244, fill: "url(#pwP" + i + ")", stroke: "#1a0c02", "stroke-width": 1.5 }, g);
       var t = E_("text", { x: 180, "text-anchor": "middle", "dominant-baseline": "middle", fill: PANEL_COL[i] === "lottery" ? "#ffe27a" : "#fff", stroke: "#000a", "stroke-width": 3, "paint-order": "stroke", "font-weight": "900", "font-family": "Arial Black, Arial, sans-serif" }, g);
-      t.textContent = E.OUTCOMES[i].label;
+      t.textContent = E.OUTCOMES[i] ? E.OUTCOMES[i].label : "";
       D.panels.push({ g: g, r: r, t: t });
     }
     E_("rect", { x: 58, y: 40, width: 244, height: 392, fill: "url(#pwShade)", "pointer-events": "none" }, svg);
@@ -276,6 +293,7 @@
 
   function label0(i) { return E.OUTCOMES[i].label; }
   function drawDrum() {
+    if (SHOW) { SHOW.drawDrum($("drumSvg"), D.phi, performance.now()); return; }
     // cylinder: panel i centre angle theta = phi - (i - LOT) * STEP ; y = cy + R sin(theta)
     var cy = 236, R = 430;
     for (var i = 0; i < N; i++) {
@@ -300,12 +318,16 @@
   function drumPegCheck(strength) {
     var peg = pegAt(D.phi);
     if (peg !== D.lastPeg) {
-      if (D.lastPeg !== -1) { tickSound(strength); hapticTick(); D.ptr.setAttribute("transform", "translate(0 3)"); setTimeout(function () { D.ptr.removeAttribute("transform"); }, 50); }
+      if (D.lastPeg !== -1) {
+        if (SHOW) { SHOW.click(strength); SHOW.knock(false); SHOW.pegPassed("drum"); }
+        else { tickSound(strength); hapticTick(); D.ptr.setAttribute("transform", "translate(0 3)"); setTimeout(function () { D.ptr.removeAttribute("transform"); }, 50); }
+      }
       D.lastPeg = peg;
     }
   }
   function drumReady(auto) {
     D.mode = "ready"; D.nudge0 = performance.now(); D.result = null;
+    if (SHOW) SHOW.firstHint();
     $("drumHint").textContent = "⬇ PULL THE DRUM DOWN";
     $("drumPullBtn").disabled = false; $("drumPullBtn").textContent = "⬇ PULL TO SPIN";
     drumIdle();
@@ -328,9 +350,10 @@
     power = Math.max(0, Math.min(1, power == null ? 0.6 : power));
     var res = rollOutcome(force);
     D.result = res;
-    var idx = res.index;
+    var idx = SHOW && res.slot != null ? res.slot : res.index;
     var revs = 3 + power * 2;
     var dur = DEMO ? 2600 : 5200 + power * 1400;
+    if (SHOW && !DEMO) dur = SHOW.spinDuration(dur + 1400); // heavier drum: longer suspenseful slowdown
     var base = (idx - LOT) * STEP;
     var target = D.phi + revs * 2 * Math.PI;
     target += mod(base - target, 2 * Math.PI);
@@ -347,7 +370,7 @@
     function f() {
       if (D.mode !== "spin") return;
       var u = Math.min(1, (performance.now() - D.t0) / D.dur);
-      var e = 1 - Math.pow(1 - u, 4);
+      var e = SHOW ? SHOW.spinEase(u) : 1 - Math.pow(1 - u, 4);
       D.phi = D.spinFrom + (D.spinTo - D.spinFrom) * e;
       drawDrum();
       drumPegCheck(1 - u);
@@ -356,6 +379,7 @@
       D.mode = "landed";
       clunk(); haptic(true);
       $("drumHint").textContent = "LOCKED IN · " + E.OUTCOMES[D.result.index].label;
+      if (SHOW) SHOW.knock(true);
       setTimeout(function () { finishSpin(D.result); }, DEMO ? 400 : 900);
     }
     f();
@@ -372,7 +396,9 @@
     wrap.addEventListener("pointermove", function (e) {
       if (!drag || D.mode !== "drag") return;
       var dy = e.clientY - drag.y; drag.moved = Math.max(drag.moved, Math.abs(dy));
-      D.phi = drag.base + dy / 150;
+      if (SHOW) D.phi = SHOW.dragPhi(drag.base, dy, 150);
+      else D.phi = drag.base + dy / 150;
+      if (e.cancelable) e.preventDefault();
       drawDrum(); drumPegCheck(0.6);
     });
     function up(e) {
@@ -381,11 +407,16 @@
       var moved = drag.moved; drag = null;
       if (D.mode !== "drag") return;
       D.mode = "ready";
-      if (dy > 24 || moved < 8) drumLaunch(Math.min(1, 0.35 + Math.abs(dy / dt) * 0.6));
+      var need = SHOW ? SHOW.launchThreshold() : 24;
+      if (dy > need || (dy > 24 && Math.abs(dy / dt) > 0.45) || (moved < 8 && !SHOW)) drumLaunch(Math.min(1, 0.35 + Math.abs(dy / dt) * 0.6));
       else drumIdle();
     }
     wrap.addEventListener("pointerup", up);
     wrap.addEventListener("pointercancel", up);
+    // Keep the page still while a finger swipes the drum (iOS/Android touch scrolling).
+    ["touchstart", "touchmove"].forEach(function (type) {
+      wrap.addEventListener(type, function (e) { if (e.cancelable) e.preventDefault(); }, { passive: false });
+    });
   })();
 
   // ================= SPIN WHEEL =================
@@ -393,6 +424,7 @@
   var cv = $("spinCanvas"), cx2 = cv.getContext("2d");
   var WEDGE_COL = ["#1f9a3c", "#1f55d6", "#0f9e9a", "#f39a12", "#149a52", "#c4208f", "#1f55d6", "#f39a12", "#0f9e9a", "#6a2cc4", "#0d0d14", "#d4162a", "#5a2cc0", "#0f9e9a", "#1f9a3c", "#d9a21b", "#a0102a", "#f06a12", "#f39a12", "#b0103a"];
   function drawSpin() {
+    if (SHOW) { SHOW.drawSpin(cv, S_.angle, S_.flap); return; }
     var W = cv.width, C = W / 2, R = C - 34;
     cx2.clearRect(0, 0, W, W);
     // outer brass ring
@@ -408,6 +440,7 @@
       cx2.beginPath(); cx2.moveTo(0, 0); cx2.arc(0, 0, R, a0, a1); cx2.closePath();
       cx2.fillStyle = WEDGE_COL[i]; cx2.fill();
       cx2.lineWidth = 3; cx2.strokeStyle = "#ffe9a0"; cx2.stroke();
+      if (window.AoaWheelTiles && window.AoaWheelTiles.load().tiles) continue; // new tiles drawn by cheesy tiles layer
       cx2.save();
       var wa = -Math.PI / 2 + i * STEP + S_.angle;
       var leftHalf = Math.cos(wa) < 0;
@@ -464,7 +497,7 @@
   function spinPegCheck(speed) {
     var peg = spinPegAt(S_.angle);
     if (peg !== S_.lastPeg) {
-      if (S_.lastPeg !== -1) { tickSound(speed); hapticTick(); S_.flapT = performance.now(); }
+      if (S_.lastPeg !== -1) { if (SHOW) { SHOW.click(speed); SHOW.knock(false); } else { tickSound(speed); hapticTick(); } S_.flapT = performance.now(); }
       S_.lastPeg = peg;
     }
     var dt = performance.now() - S_.flapT;
@@ -483,7 +516,7 @@
     power = Math.max(0, Math.min(1, power == null ? 0.6 : power));
     var res = rollOutcome(force);
     S_.result = res;
-    var idx = res.index;
+    var idx = SHOW && res.slot != null ? res.slot : res.index;
     var turns = 5 + power * 2;
     var dur = DEMO ? 3200 : 5600 + power * 1200;
     var base = -idx * STEP;
@@ -498,7 +531,7 @@
     (function f() {
       if (S_.mode !== "spin") return;
       var u = Math.min(1, (performance.now() - S_.t0) / S_.dur);
-      var e = 1 - Math.pow(1 - u, 4);
+      var e = SHOW ? SHOW.spinEase(u) : 1 - Math.pow(1 - u, 4);
       S_.angle = S_.from + (S_.to - S_.from) * e;
       spinPegCheck(1 - u);
       drawSpin();

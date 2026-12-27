@@ -2,16 +2,16 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Arcades on Acid — Game Hub</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
   <meta name="apple-mobile-web-app-title" content="Arcades" />
-  <meta name="theme-color" content="#0b0918" />
+  <meta name="theme-color" content="#0a0716" />
   <link rel="stylesheet" href="/styles.css" />
   <link rel="stylesheet" href="/acid-wallet.css" />
   <meta property="og:title" content="Arcades on Acid — Free Play Arcade & Pub Games" />
@@ -98,9 +98,11 @@
   </script>
 </head>
 <body>
-  <div class="bg-grid" aria-hidden="true"></div>
-  <div class="bg-glow bg-glow-1" aria-hidden="true"></div>
-  <div class="bg-glow bg-glow-2" aria-hidden="true"></div>
+  <div class="bg-stage" aria-hidden="true">
+    <div class="bg-grid"></div>
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+  </div>
 
   <div id="app" class="hub-shell">
     <!-- TOP MARQUEE HEADER (compact single row on phone/desktop hub; full layout kept on /tv) -->
@@ -368,7 +370,7 @@
 
   <script src="/sfx/aoaSfx.js?v=wins1"></script>
 <script src="/aoaWelcome.js?v=wel1"></script>
-  <script type="module" src="/app.js?v=wins1"></script>
+  <script type="module" src="/app.js?v=wins2"></script>
   <script type="module" src="/hubWallet.js"></script>
   <script src="/quickStart.js" defer></script>
   <script type="module" src="/hubMenu.js"></script>
@@ -414,5 +416,11 @@
 </script>
 <script src="/sfx/hubTunes.js?v=wins1"></script>
 <script src="/sfx/hubPubAtmos.js?v=pub1"></script>
+<script src="/aoaContact.js?v=ctc3"></script>
+<script src="/aoaFriendPop.js?v=fp2"></script>
+<script src="/aoaSharedWallet.js?v=sw12"></script>
+
+<script src="/aoaStallNudge.js?v=stall1"></script>
+<script src="/aoaStallRollout.js?v=place6"></script>
 </body>
 </html>
