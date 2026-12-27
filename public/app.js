@@ -295,9 +295,43 @@ async function updateGameStatus(id, status) {
   $("ownerStatusMsg").textContent = "Saved · " + id + " → " + status.replace("_", " ").toUpperCase();
 }
 
+// Cabinets must not stay on "Lighting up the cabinets…": retry a failed /api/games, then fall back to the last good list (JS47).
+const GAMES_CACHE_KEY = "aoa_hub_games_cache_v1";
+async function fetchGamesConfig() {
+  let lastErr = null;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    try {
+      const res = await fetch("/api/games", { cache: "no-store" });
+      if (!res.ok) throw new Error("games " + res.status);
+      const data = await res.json();
+      if (!data || !Array.isArray(data.games)) throw new Error("games shape");
+      try { localStorage.setItem(GAMES_CACHE_KEY, JSON.stringify(data)); } catch { /* cache optional */ }
+      return data;
+    } catch (err) {
+      lastErr = err;
+      await new Promise((r) => setTimeout(r, 600 * (attempt + 1)));
+    }
+  }
+  try {
+    const cached = JSON.parse(localStorage.getItem(GAMES_CACHE_KEY) || "null");
+    if (cached && Array.isArray(cached.games) && cached.games.length) return cached;
+  } catch { /* ignore */ }
+  throw lastErr || new Error("games unavailable");
+}
+function showGamesRetry() {
+  const grid = $("tileGrid");
+  if (!grid || !grid.querySelector(".hub-loading")) return;
+  grid.innerHTML = '<p class="hub-loading" role="status" style="grid-column:1/-1;text-align:center;opacity:.85;padding:28px 8px;font-weight:700">The cabinets didn2019t light up. <button type="button" id="hubRetryBtn" class="pill-btn" style="margin-left:6px">Try again</button></p>';
+  const b = $("hubRetryBtn");
+  if (b) b.addEventListener("click", () => { grid.innerHTML = '<p class="hub-loading" role="status" style="grid-column:1/-1;text-align:center;opacity:.8;padding:28px 8px;font-weight:700">Lighting up the cabinets…</p>'; loadGames(); });
+}
 async function loadGames() {
-  const res = await fetch("/api/games", { cache: "no-store" });
-  config = await res.json();
+  try {
+    config = await fetchGamesConfig();
+  } catch {
+    showGamesRetry();
+    return;
+  }
   renderGrid();
   highlightGameFromQuery();
 }
