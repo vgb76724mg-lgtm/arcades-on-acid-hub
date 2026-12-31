@@ -4,3 +4,4 @@ hub-overrides.json
 verify/
 data/passes_store.json
 data/aoa-wallets.json
+data/aoa-house-bank.json
