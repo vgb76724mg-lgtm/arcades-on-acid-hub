@@ -135,6 +135,11 @@
     } catch (e) {}
   }
 
+  window.addEventListener("aoa-owner-display-change", function () {
+    paintPill();
+    if (drawer && !drawer.hidden) renderDrawer();
+  });
+
   var AcidWallet = {
     KEY: KEY,
     OWNER_AVATAR: OWNER_AVATAR,

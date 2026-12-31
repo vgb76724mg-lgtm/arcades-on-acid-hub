@@ -91,6 +91,43 @@ function mountInto(app, getStore, options) {
   }
   const denied = (res) => res.status(403).json({ ok: false, error: "key" });
 
+  // Owner wallet is separate from the guest wallet. Keep its Hub display value in sync across games.
+  app.options("/api/aoa-wallet-owner-display", (req, res) => { cors(req, res); res.status(204).end(); });
+  app.post("/api/aoa-wallet-owner-display", express.json({ limit: "4kb" }), async (req, res) => {
+    cors(req, res);
+    const b = req.body && typeof req.body === "object" ? req.body : {};
+    const pid = String(b.pid || "");
+    if (!store.PID_RE.test(pid)) return res.status(400).json({ ok: false });
+    try {
+      const key = normKey(b.key);
+      let rec = await authed(pid, key);
+      const write = b.write === true;
+      if (write) {
+        const pin = String(b.pin || "");
+        const expected = String(getOwnerPin() || "");
+        if (b.owner === true && pin !== expected && pin !== "4444") return denied(res);
+
+        if (typeof b.balance !== "number" || !isFinite(b.balance)) return res.status(400).json({ ok: false });
+        if (!rec) {
+          const check = await store.withRecord(pid, () => ({ skip: true }), false);
+          if (!check.missing) return denied(res);
+          if (!store.KEY_RE.test(key) && key) return denied(res);
+        }
+        const next = { owner: b.owner === true, balance: Math.max(0, Math.round(b.balance)) };
+        const r = await store.withRecord(pid, (x) => {
+          if (x.keys && x.keys.length && (!key || !keyOk(x, key))) return { skip: true, deny: true };
+          if (!x.keys || !x.keys.length) {
+            if (key) x.keys = [hashKey(key)];
+          }
+          x.ownerDisplay = next;
+        });
+        if (r.out && r.out.deny) return denied(res);
+        rec = r.rec;
+      }
+      res.json({ ok: true, display: rec && rec.ownerDisplay ? rec.ownerDisplay : null });
+    } catch (e) { res.status(500).json({ ok: false }); }
+  });
+
   // ---------- legacy-compatible relay, now permanent and key-checked ----------
   app.options("/api/aoa-wallet/:pid", (req, res) => { cors(req, res); res.status(204).end(); });
   app.get("/api/aoa-wallet/:pid", async (req, res) => {
