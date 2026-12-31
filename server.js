@@ -141,6 +141,24 @@ export function createHubServer(options = {}) {
     for (const [k, v] of aoaWalletStore) if (now - v.at > AOA_WALLET_TTL) aoaWalletStore.delete(k);
     if (aoaWalletStore.size > 20000) { const first = aoaWalletStore.keys().next().value; aoaWalletStore.delete(first); }
   }
+  // ---- "Where are you playing?" venue kept in the shared profile (JS47) ----
+  const aoaVenueStore = new Map();
+  app.options("/api/aoa-venue/:pid", (req, res) => { aoaWalletCors(req, res); res.status(204).end(); });
+  app.get("/api/aoa-venue/:pid", (req, res) => {
+    aoaWalletCors(req, res);
+    const hit = aoaVenueStore.get(String(req.params.pid || ""));
+    res.set("Cache-Control", "no-store").json({ ok: true, v: hit ? hit.v : "", h: hit ? hit.h : [] });
+  });
+  app.post("/api/aoa-venue/:pid", express.json({ limit: "4kb" }), (req, res) => {
+    aoaWalletCors(req, res);
+    const pid = String(req.params.pid || "");
+    if (!/^[a-z0-9]{16,40}$/.test(pid)) return res.status(400).json({ ok: false });
+    const b = req.body || {};
+    const v = String(b.v || "").replace(/[<>]/g, "").trim().slice(0, 24);
+    const h = Array.isArray(b.h) ? b.h.map((x) => String(x).slice(0, 24)).slice(0, 4) : [];
+    aoaVenueStore.set(pid, { v, h });
+    res.json({ ok: true });
+  });
   app.options("/api/aoa-wallet/:pid", (req, res) => { aoaWalletCors(req, res); res.status(204).end(); });
   app.get("/api/aoa-wallet/:pid", (req, res) => {
     aoaWalletCors(req, res);

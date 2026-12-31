@@ -29,6 +29,19 @@ a.tile,.live a,.live button{transition:transform .12s}
 <meta property="og:type" content="website"><meta property="og:site_name" content="Arcades on Acid"><meta property="og:title" content="Put on TV · Arcades on Acid"><meta property="og:description" content="Type the short address on your smart TV, pick a game, and play on the big screen."><meta property="og:url" content="https://arcades-on-acid-hub.onrender.com/tv"><meta property="og:image" content="https://arcades-on-acid-hub.onrender.com/og-tv.jpg"><meta property="og:image:secure_url" content="https://arcades-on-acid-hub.onrender.com/og-tv.jpg"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Put on TV · Arcades on Acid"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Put on TV · Arcades on Acid"><meta name="twitter:description" content="Type the short address on your smart TV, pick a game, and play on the big screen."><meta name="twitter:image" content="https://arcades-on-acid-hub.onrender.com/og-tv.jpg"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="icon" type="image/png" sizes="512x512" href="/icons/icon-512.png">
 <link rel="apple-touch-icon" sizes="512x512" href="/icons/icon-512.png"><link rel="apple-touch-icon-precomposed" href="/icons/icon-512.png"></head>
 <body>
+<script id="sharedTvLink">
+(function(){
+  // Shared TV link (JS47): /tv?game=bingo&room=XXXX opens that game's TV screen on this room, so any TV or tablet shows the same live game.
+  var q = new URLSearchParams(location.search);
+  var g = (q.get("game") || "").toLowerCase(), room = (q.get("room") || "").toUpperCase();
+  var origins = { bingo: "https://seaside-90-ball-bingo.onrender.com", blackjack: "https://thrybergh-blackjack.onrender.com", quiz: "https://neon-pub-quiz.onrender.com", pontoon: "https://acid-pontoon.onrender.com", poker: "https://perpoker-face-preview.onrender.com", roulette: "https://acid-roulette.onrender.com" };
+  if (!origins[g]) return;
+  var local = q.get(g);
+  var base = (local && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(local)) ? local : origins[g];
+  location.replace(base + "/tv" + (/^[A-Z0-9]{4}$/.test(room) ? "?room=" + room : ""));
+})();
+</script>
+
 <h1>📺 Put on TV</h1>
 <p class="sub">Pick the game to show on this TV. Then scan its QR with phones to join.</p>
 <div class="live" id="liveBox" data-testid="live-tv-list"></div>
@@ -89,4 +102,8 @@ a.tile,.live a,.live button{transition:transform .12s}
   window.addEventListener('load', function(){ var l = items(); if (l.length && !document.activeElement || document.activeElement === document.body) { if (l.length) l[0].focus(); } });
 })();
 </script>
+<button type="button" id="hubAddToTv" data-testid="hub-put-on-tv" style="display:block;margin:18px auto;min-height:60px;padding:10px 26px;border-radius:18px;border:3px solid #ffd54f;background:linear-gradient(#ffe27a,#ffb300);color:#1a1200;font:900 24px system-ui,sans-serif;cursor:pointer">📺 Put on TV</button>
+<script src="/aoaPutOnTv.js?v=ptv2" data-game="hub"></script>
+<script>document.getElementById("hubAddToTv").onclick=function(){window.__aoaPutOnTv.open(false)};</script>
+<script src="/aoaTvHelp.js?v=tvh1" data-game="hub"></script>
 </body></html>
