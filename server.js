@@ -8,7 +8,8 @@ import { speedStatic, keepMediaCache } from "./speedStatic.js";
 import { mountPassRoutes } from "./passRoutes.js"; // All-Games Pass & Party Packs (local, JS47)
 import { mountFriendLinks } from "./friendLink.js"; // Two-week friend links (local, JS47)
 import { mountWalletRoutes } from "./aoaWalletRoutes.js"; // Permanent shared wallets (local, JS47)
-import { mountHouseBank } from "./houseBank.js"; // House Bank owner panel (local, JS47)
+import { mountHouseBank } from "./houseBank.js";
+import { mountPlayerMonitor } from "./playerMonitor.js"; // Players & Traffic + Sales & Projections owner cards (local, JS47) // House Bank owner panel (local, JS47)
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, "public");
@@ -94,7 +95,8 @@ export function createHubServer(options = {}) {
   app.disable("x-powered-by");
   // Pass routes first so the Stripe webhook can read its raw body (AOA_PASSES_ENABLED=0 switches them off).
   mountPassRoutes(app);
-  mountHouseBank(app, { getOwnerPin, pinsMatch }); // before express.json so the signed raw body is kept (JS47)
+  mountHouseBank(app, { getOwnerPin, pinsMatch });
+  mountPlayerMonitor(app, { getOwnerPin, pinsMatch }); // before express.json so signed raw bodies are kept (JS47) // before express.json so the signed raw body is kept (JS47)
   app.use(express.json({ limit: "64kb" }));
   mountWalletRoutes(app, { getOwnerPin }); // Permanent shared wallets: takes over the wallet relay routes below (JS47)
 

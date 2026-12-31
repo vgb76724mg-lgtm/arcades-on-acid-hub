@@ -200,6 +200,16 @@ export async function createWalletStore(opts = {}) {
   store.newKey = newKey;
   store.newPid = newPid;
   store.safeEq = safeEq;
+  store.deleteRecords = async (pids) => {
+    let n = 0;
+    for (const pid of pids) {
+      if (!PID_RE.test(pid)) continue;
+      if (store.backend === "postgres") { const r = await store.pool.query("DELETE FROM aoa_wallets WHERE pid = $1", [pid]); n += r.rowCount || 0; }
+      else if (store.mem.delete(pid)) n++;
+    }
+    if (store.backend !== "postgres" && n) saveFileSoon();
+    return n;
+  };
   store.status = async () => {
     const all = await allRecords();
     return { backend: store.backend, permanent: store.backend === "postgres", dbWanted: store.dbWanted, dbError: store.dbError, wallets: all.length, withCode: all.filter((r) => r.code).length };

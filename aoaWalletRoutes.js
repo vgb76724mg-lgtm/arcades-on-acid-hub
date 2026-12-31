@@ -20,7 +20,7 @@ export function mountWalletRoutes(app, options = {}) {
   const ready = createWalletStore(options);
   const sub = express(); // routes live here; the store is awaited before each wallet request reaches them
   let store = null;
-  ready.then((s) => { store = s; }, (e) => { console.error("wallet store failed", e); });
+  ready.then((s) => { store = s; globalThis.__aoaWalletStore = s; }, (e) => { console.error("wallet store failed", e); });
   app.use((req, res, next) => { if (store || !/^\/api\/aoa-(wallet|table)/.test(req.path)) return next(); ready.then(() => next(), () => next()); });
   mountInto(sub, () => store, options);
   app.use(sub);
@@ -211,6 +211,7 @@ function mountInto(app, getStore, options) {
       });
       if (r.out && r.out.deny) return denied(res);
       if (r.out && r.out.nokey) return res.json(view(r.rec, { needKey: true, key: null }));
+      if (issued) { try { globalThis.__aoaPlayerNote && globalThis.__aoaPlayerNote("sign_up"); } catch {} }
       res.json(view(r.rec, { key: issued || key || null, name: r.rec.name || "" }));
     } catch (e) { res.status(500).json({ ok: false }); }
   });
@@ -657,6 +658,7 @@ function mountInto(app, getStore, options) {
       if (!target) { const m = await findByName(who); if (m.length === 1) target = m[0]; else if (m.length > 1) { return res.status(409).json({ ok: false, error: "several" }); } }
       if (!target || !password || !pwOk(target, password)) { pwFail(id); return res.status(403).json({ ok: false, error: "nomatch" }); }
       pwFails.delete(id);
+      try { globalThis.__aoaPlayerNote && globalThis.__aoaPlayerNote("sign_in"); } catch {}
       res.json(await finishSignIn(target.pid, b));
     } catch (e) { res.status(500).json({ ok: false }); }
   });
