@@ -281,8 +281,27 @@ function mountInto(app, getStore, options) {
     const token = String(b.token || "");
     if (!/^[A-Za-z0-9_-]{20,64}$/.test(token)) return res.status(403).json({ ok: false, error: "nomatch" });
     try {
-      const found = await store.findByRemember(rememberHash(token));
-      if (!found) return res.status(403).json({ ok: false, error: "nomatch" });
+      let found = await store.findByRemember(rememberHash(token));
+      let recreated = false;
+      if (!found) {
+        // Stale remember-me link after a reset: recreate the wallet under the same name automatically (JS47).
+        const rawCode = normaliseCode(b.code);
+        const fallbackName = String(b.name || (b.ledger && b.ledger.n) || (rawCode ? rawCode.split("-")[0] : "") || "")
+          .replace(/[<>"'&\u0000-\u001f]/g, "").replace(/\s+/g, " ").trim().slice(0, 16);
+        if (!fallbackName) return res.status(403).json({ ok: false, error: "nomatch" });
+        const fromPid0 = String(b.fromPid || "");
+        const usePid = store.PID_RE.test(fromPid0) ? fromPid0 : store.newPid();
+        const mk = await store.withRecord(usePid, async (rec) => {
+          if (b.ledger && typeof b.ledger === "object") merge(rec.ledger, b.ledger);
+          rec.name = fallbackName;
+          rec.ledger = rec.ledger || { e: {}, li: {}, fr: {}, fx: 0 };
+          rec.ledger.n = fallbackName;
+          if (!rec.code) rec.code = rawCode && !(await store.findByCode(rawCode)) ? rawCode : await store.freshCode(fallbackName);
+          rec.remember = { t: token, h: rememberHash(token), off: false, at: Date.now() };
+        });
+        found = mk.rec;
+        recreated = true;
+      }
       // Merge the wallet this phone already had (proved by its pid + key) into the remembered wallet. Never lose chips.
       const fromPid = String(b.fromPid || "");
       if (store.PID_RE.test(fromPid) && fromPid !== found.pid) {
@@ -308,7 +327,7 @@ function mountInto(app, getStore, options) {
         rec.keys.push(hashKey(deviceKey));
         if (rec.keys.length > MAX_DEVICES + 8) rec.keys.splice(0, rec.keys.length - (MAX_DEVICES + 8));
       });
-      res.json(view(r.rec, { pid: r.rec.pid, key: deviceKey, name: r.rec.name || (r.rec.ledger && r.rec.ledger.n) || "", token }));
+      res.json(view(r.rec, { pid: r.rec.pid, key: deviceKey, name: r.rec.name || (r.rec.ledger && r.rec.ledger.n) || "", token, recreated }));
     } catch (e) { res.status(500).json({ ok: false }); }
   });
   // Owner: switch one player's link off (lost phone). The player's own phone gets a fresh link next time it asks.
@@ -652,11 +671,36 @@ function mountInto(app, getStore, options) {
     const id = "pw:" + who.toLowerCase();
     if (pwLocked(id)) return res.status(429).json({ ok: false, error: "locked" });
     try {
+      if (!who || !password || password.length > 64) { pwFail(id); return res.status(403).json({ ok: false, error: "nomatch" }); }
       let target = null;
       const code = normaliseCode(who);
       if (code) target = await store.findByCode(code);
       if (!target) { const m = await findByName(who); if (m.length === 1) target = m[0]; else if (m.length > 1) { return res.status(409).json({ ok: false, error: "several" }); } }
-      if (!target || !password || !pwOk(target, password)) { pwFail(id); return res.status(403).json({ ok: false, error: "nomatch" }); }
+      if (!target) {
+        // Name not found (e.g. after a reset): quietly create the wallet under that name with this password and sign them in (JS47).
+        const displayName = String(code ? code.split("-")[0] : who)
+          .replace(/[<>"'&\u0000-\u001f]/g, "").replace(/\s+/g, " ").trim().slice(0, 16);
+        if (!displayName) { pwFail(id); return res.status(403).json({ ok: false, error: "nomatch" }); }
+        const fromPid = String(b.fromPid || "");
+        let newPid = store.newPid();
+        if (store.PID_RE.test(fromPid)) {
+          const cur = await authed(fromPid, normKey(b.fromKey));
+          if (cur && !cur.name) newPid = fromPid;
+        }
+        await store.withRecord(newPid, async (rec) => {
+          rec.name = displayName;
+          rec.ledger = rec.ledger || { e: {}, li: {}, fr: {}, fx: 0 };
+          rec.ledger.n = displayName;
+          if (!rec.code) rec.code = code || await store.freshCode(displayName);
+          rec.pw = pwHash(password);
+          ensureRemember(rec);
+        });
+        pwFails.delete(id);
+        try { globalThis.__aoaPlayerNote && globalThis.__aoaPlayerNote("sign_up"); } catch {}
+        const out = await finishSignIn(newPid, b);
+        return res.json(Object.assign(out, { created: true }));
+      }
+      if (!pwOk(target, password)) { pwFail(id); return res.status(403).json({ ok: false, error: "nomatch" }); }
       pwFails.delete(id);
       try { globalThis.__aoaPlayerNote && globalThis.__aoaPlayerNote("sign_in"); } catch {}
       res.json(await finishSignIn(target.pid, b));
