@@ -131,7 +131,7 @@
   function clunk() { tone(95, 0.22, "sine", 0.5, 0, 40); noise(0.07, 480, 0.35); tone(1700, 0.05, "triangle", 0.1, 0.02); }
   function fanfare() { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.28, "triangle", 0.22, i * 0.11); }); noise(0.3, 5000, 0.12); }
   function iosTaptic() { var lab = $("pwHapticLabel"); if (lab) { try { lab.click(); } catch (e) {} } }
-  // Haptic layer (Gavin, 26 Dec 2026): the knock turns down / mutes once the volume is at or below halfway.
+  // Haptic layer (26 Dec 2026): the knock turns down / mutes once the volume is at or below halfway.
   // Follows the Hub 🔊 volume pill (aoa_hub_sound_v1) and the player "Phone knock" switch (aoa_hub_haptics_v1). JS47.
   var PW_HAPTIC_KEY = "aoa_hub_haptics_v1";
   function pwHapticsOn() { try { return localStorage.getItem(PW_HAPTIC_KEY) !== "off"; } catch (e) { return true; } }

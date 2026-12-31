@@ -116,6 +116,11 @@ export async function createHouseBankStore(opts = {}) {
           await pgBump(c, "gameday", r.game, "", day, r);
           await pgBump(c, "table", r.game, r.table, "", r);
           await pgBump(c, "tableday", r.game, r.table, day, r);
+          if (r.houseCut > 0) {
+            const cut = { hands: 0, staked: r.houseCut, payout: 0 };
+            await pgBump(c, "cut", r.game, "", "", cut);
+            await pgBump(c, "cutday", r.game, "", day, cut);
+          }
           added++;
         }
         await c.query("DELETE FROM aoa_house_bank_seen WHERE at < $1", [Date.now() - 7 * 86400000]);
@@ -133,6 +138,11 @@ export async function createHouseBankStore(opts = {}) {
         bump("gameday", r.game, "", day, r);
         bump("table", r.game, r.table, "", r);
         bump("tableday", r.game, r.table, day, r);
+        if (r.houseCut > 0) {
+          const cut = { hands: 0, staked: r.houseCut, payout: 0 };
+          bump("cut", r.game, "", "", cut);
+          bump("cutday", r.game, "", day, cut);
+        }
         added++;
       }
       pruneSeenMem();
@@ -160,6 +170,8 @@ export async function createHouseBankStore(opts = {}) {
     for (const g of HB_GAMES) get(g);
     for (const r of rows) {
       const g = get(r.game);
+      if (r.kind === "cut") { g.houseCut = (g.houseCut || 0) + r.staked; }
+      else if (r.kind === "cutday" && r.day === today) { g.houseCutToday = (g.houseCutToday || 0) + r.staked; }
       if (r.kind === "game") add(g.all, r);
       else if (r.kind === "gameday" && r.day === today) add(g.today, r);
       if (r.kind === "gameday" && days.includes(r.day)) g.trend[r.day] += r.staked - r.payout;
@@ -171,7 +183,7 @@ export async function createHouseBankStore(opts = {}) {
       add(tot.today, g.today); add(tot.all, g.all);
       for (const d of days) trend[d] += g.trend[d];
       g.tables.sort((a, b) => b.hands - a.hands);
-      return { game: g.game, today: view(g.today), all: view(g.all), trend: days.map((d) => ({ day: d, net: g.trend[d] })), tables: g.tables.slice(0, 12) };
+      return { game: g.game, today: view(g.today), all: view(g.all), ...(g.game === "bingo" ? { houseCut: g.houseCut || 0, houseCutToday: g.houseCutToday || 0 } : {}), trend: days.map((d) => ({ day: d, net: g.trend[d] })), tables: g.tables.slice(0, 12) };
     });
     return { ok: true, backend: S.backend, today, totals: { today: view(tot.today), all: view(tot.all) }, trend: days.map((d) => ({ day: d, net: trend[d] })), games: list };
   };

@@ -99,12 +99,17 @@
       cell("Paid out", fmt(g.all.payout));
       cell("House keeps", pct(g.all.hold));
       cell("Tables", fmt(g.tables.length));
+      if (g.game === "bingo") {
+        cell("Bingo house cut (all-time)", fmt(g.houseCut || 0));
+        cell("Bingo house cut (today)", fmt(g.houseCutToday || 0));
+      }
       c.appendChild(grid);
       if (g.tables.length) {
         var tl = el("div", "margin-top:6px;font-size:12px;opacity:.85");
         tl.textContent = g.tables.slice(0, 4).map(function (t) { return "Table " + t.table + ": " + signed(t.net); }).join(" · ");
         c.appendChild(tl);
       }
+      if (g.game === "bingo") c.appendChild(el("div", "margin-top:6px;font-size:12px;opacity:.75", "House cut is taken from all Bingo tickets. It is tracked separately and is not added again to the house total."));
       body.appendChild(c);
     });
     var note = d.secretReady ? "" : "Tables can't report yet: the shared secret isn't set on the servers.";

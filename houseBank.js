@@ -38,7 +38,12 @@ function clean(r) {
   let at = Number(r.at);
   const now = Date.now();
   if (!Number.isFinite(at) || at > now + 600000 || at < now - 7 * 86400000) at = now;
-  return { id, game, table, staked, payout, hands, at };
+  const out = { id, game, table, staked, payout, hands, at };
+  if (r.game === "bingo" && r.houseCut != null) {
+    const cut = num(r.houseCut);
+    if (Number.isFinite(cut) && cut >= 0 && cut <= MAX_TOKENS) out.houseCut = cut;
+  }
+  return out;
 }
 
 export function mountHouseBank(app, options = {}) {
