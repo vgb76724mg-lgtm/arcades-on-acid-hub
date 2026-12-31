@@ -147,6 +147,24 @@ export function createHubServer(options = {}) {
     for (const [k, v] of aoaWalletStore) if (now - v.at > AOA_WALLET_TTL) aoaWalletStore.delete(k);
     if (aoaWalletStore.size > 20000) { const first = aoaWalletStore.keys().next().value; aoaWalletStore.delete(first); }
   }
+  // ---- "Where are you playing?" venue kept in the shared profile (JS47) ----
+  const aoaVenueStore = new Map();
+  app.options("/api/aoa-venue/:pid", (req, res) => { aoaWalletCors(req, res); res.status(204).end(); });
+  app.get("/api/aoa-venue/:pid", (req, res) => {
+    aoaWalletCors(req, res);
+    const hit = aoaVenueStore.get(String(req.params.pid || ""));
+    res.set("Cache-Control", "no-store").json({ ok: true, v: hit ? hit.v : "", h: hit ? hit.h : [] });
+  });
+  app.post("/api/aoa-venue/:pid", express.json({ limit: "4kb" }), (req, res) => {
+    aoaWalletCors(req, res);
+    const pid = String(req.params.pid || "");
+    if (!/^[a-z0-9]{16,40}$/.test(pid)) return res.status(400).json({ ok: false });
+    const b = req.body || {};
+    const v = String(b.v || "").replace(/[<>]/g, "").trim().slice(0, 24);
+    const h = Array.isArray(b.h) ? b.h.map((x) => String(x).slice(0, 24)).slice(0, 4) : [];
+    aoaVenueStore.set(pid, { v, h });
+    res.json({ ok: true });
+  });
   app.options("/api/aoa-wallet/:pid", (req, res) => { aoaWalletCors(req, res); res.status(204).end(); });
   app.get("/api/aoa-wallet/:pid", (req, res) => {
     aoaWalletCors(req, res);
@@ -263,6 +281,37 @@ export function createHubServer(options = {}) {
     res.setHeader("Content-Disposition", 'inline; filename="arcades-on-acid.vcf"');
     res.setHeader("Cache-Control", "public, max-age=3600");
     res.send(AOA_VCARD);
+  });
+
+
+  // Put on TV (item 7) + Hello TV (item 10): short address /tv opens the TV picker. JS47.
+  app.get(["/tv", "/tv/"], (_req, res) => {
+    res.setHeader("Cache-Control", "no-cache");
+    res.sendFile(path.join(PUBLIC_DIR, "tv.html"));
+  });
+  const LIVE_TV_GAMES = {
+    bingo: process.env.AOA_BINGO_ORIGIN || "https://seaside-90-ball-bingo.onrender.com",
+    blackjack: process.env.AOA_BLACKJACK_ORIGIN || "https://thrybergh-blackjack.onrender.com",
+    quiz: process.env.AOA_QUIZ_ORIGIN || "https://neon-pub-quiz.onrender.com",
+    pontoon: process.env.AOA_PONTOON_ORIGIN || "https://acid-pontoon.onrender.com",
+    poker: process.env.AOA_POKER_ORIGIN || "https://perpoker-face-preview.onrender.com",
+    roulette: process.env.AOA_ROULETTE_ORIGIN || "https://acid-roulette.onrender.com",
+  };
+  app.get("/api/live-tv", async (_req, res) => {
+    const live = [];
+    await Promise.all(Object.entries(LIVE_TV_GAMES).map(async ([game, origin]) => {
+      try {
+        const ctl = new AbortController();
+        const t = setTimeout(() => ctl.abort(), 3500);
+        const r = await fetch(origin.replace(/\/+$/, "") + "/api/live-tv", { signal: ctl.signal });
+        clearTimeout(t);
+        if (!r.ok) return;
+        const d = await r.json();
+        const rooms = Array.isArray(d.rooms) ? d.rooms.filter((c) => /^[A-Z0-9]{4}$/.test(String(c))).slice(0, 6) : [];
+        if (rooms.length) live.push({ game, rooms });
+      } catch {}
+    }));
+    res.set("Cache-Control", "no-store").json({ live });
   });
 
   // Friend links: /friend/hub/<token> opens the Hub while active, else a friendly expired page (JS47)

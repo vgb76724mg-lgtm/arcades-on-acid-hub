@@ -28,21 +28,32 @@
   function fmt(ms) {
     try { return new Date(ms).toLocaleString("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }) + " (UK time)"; } catch (e) { return new Date(ms).toString(); }
   }
-  function saved() { try { return JSON.parse(localStorage.getItem(STORE) || "null"); } catch (e) { return null; } }
-  function save(v) { try { if (v) localStorage.setItem(STORE, JSON.stringify(v)); else localStorage.removeItem(STORE); } catch (e) {} }
+  function saved() { try { return JSON.parse(localStorage.getItem(storeKey()) || "null"); } catch (e) { return null; } }
+  function save(v) { try { if (v) localStorage.setItem(storeKey(), JSON.stringify(v)); else localStorage.removeItem(storeKey()); } catch (e) {} }
 
-  var box, linkInput, info, msg, daysInput, killBtn, copyBtn;
+  var box, linkInput, info, msg, daysInput, killBtn, copyBtn, targetSel;
+  function target() { return (targetSel && targetSel.value) || "hub"; }
+  function targetName() { return { hub: "the Hub", bingo: "Bingo", blackjack: "Blackjack" }[target()] || "the Hub"; }
+  function storeKey() { return "aoaFriendLink." + target(); }
 
   function build() {
     var board = document.getElementById("ownerBoard");
     if (!board || document.getElementById("friendLinkBox")) return;
     box = el("div", { id: "friendLinkBox" });
     box.style.cssText = "margin:14px 0 4px;padding:12px;border-radius:14px;border:1px solid rgba(255,210,63,.45);background:rgba(255,255,255,.05);text-align:left";
-    var h = el("div", { }, "🔗 Friend link to the Hub");
+    var h = el("div", { id: "friendLinkTitle" }, "🔗 Friend link to the Hub");
     h.style.cssText = "font-weight:800;color:#ffd23f;margin-bottom:6px";
     box.appendChild(h);
     var row = el("div");
     row.style.cssText = "display:flex;gap:8px;align-items:center;flex-wrap:wrap";
+    var tlab = el("label", { "for": "friendLinkTarget" }, "Game:");
+    targetSel = el("select", { id: "friendLinkTarget" });
+    [["hub", "Hub"], ["bingo", "Bingo"], ["blackjack", "Blackjack"]].forEach(function (o) {
+      var op = el("option", { value: o[0] }, o[1]); targetSel.appendChild(op);
+    });
+    targetSel.style.cssText = "padding:6px;border-radius:8px;font-size:15px";
+    row.appendChild(tlab); row.appendChild(targetSel);
+    targetSel.addEventListener("change", function () { msg.textContent = ""; refresh(); });
     var lab = el("label", { "for": "friendLinkDays" }, "Days it lasts:");
     daysInput = el("input", { id: "friendLinkDays", type: "number", min: "1", max: "60", value: "14", inputmode: "numeric" });
     daysInput.style.cssText = "width:64px;padding:6px;border-radius:8px";
@@ -91,7 +102,8 @@
     if (!pin || !box) return;
     api("/api/owner/friend-links").then(function (d) {
       if (!d || !d.ok) return;
-      var t = d.targets && d.targets.hub;
+      var t = d.targets && d.targets[target()];
+      var ti = document.getElementById("friendLinkTitle"); if (ti) ti.textContent = "🔗 Friend link to " + targetName();
       showSaved(t && t.killedBefore);
       if (t && t.killedBefore && !t.killDurable) {
         msg.textContent = "Note: the switch-off is only held until the server next restarts.";
@@ -102,7 +114,7 @@
   function create() {
     msg.textContent = "";
     var days = Number(daysInput.value) || 14;
-    api("/api/owner/friend-links/create", { target: "hub", days: days }).then(function (d) {
+    api("/api/owner/friend-links/create", { target: target(), days: days }).then(function (d) {
       if (!d || !d.ok) { msg.textContent = "Could not make the link."; return; }
       save({ url: d.url, createdAt: d.createdAt, expiresAt: d.expiresAt });
       showSaved(0);
@@ -121,8 +133,8 @@
   }
 
   function kill() {
-    if (!window.confirm("Switch off the Hub friend link now? Friends using it will see that it has expired.")) return;
-    api("/api/owner/friend-links/kill", { target: "hub" }).then(function (d) {
+    if (!window.confirm("Switch off the " + targetName().replace(/^the /, "") + " friend link now? Friends using it will see that it has expired.")) return;
+    api("/api/owner/friend-links/kill", { target: target() }).then(function (d) {
       if (!d || !d.ok) { msg.textContent = "Could not switch it off."; return; }
       showSaved(d.killedBefore);
       msg.textContent = d.killDurable ? "Friend link switched off." : "Friend link switched off. Note: on free hosting this switch-off is lost if the server restarts, unless it is saved permanently.";

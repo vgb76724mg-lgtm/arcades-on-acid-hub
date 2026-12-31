@@ -19,6 +19,10 @@ import crypto from "node:crypto";
 export const FRIEND_TARGETS = {
   // Add bingo / blackjack later: each gets its own path and its own cut-off.
   hub: { label: "Arcades on Acid Hub", serve: "hub" },
+  // Item 1 (31 Dec 2026): Bingo and Blackjack friend links live on the Hub too, so the one signing secret
+  // (AOA_FRIEND_SECRET) stays on the Hub only. An active link sends the friend on to that game.
+  bingo: { label: "Seaside 90-Ball Bingo", serve: "redirect", url: process.env.AOA_BINGO_URL || "https://seaside-90-ball-bingo.onrender.com/play" },
+  blackjack: { label: "Thrybergh Blackjack", serve: "redirect", url: process.env.AOA_BLACKJACK_URL || "https://thrybergh-blackjack.onrender.com/play" },
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -238,6 +242,14 @@ export function mountFriendLinks(app, options = {}) {
     const killed = result.info && result.info.iat <= effectiveCutoff(target);
     if (!result.ok || killed) {
       return res.status(410).type("html").send(expiredPage(target));
+    }
+    const t = FRIEND_TARGETS[target];
+    if (t.serve === "redirect" && t.url) {
+      // Keep only a plain room code if one was added, so a friend link can drop straight into a room.
+      let dest = t.url;
+      const room = String(req.query.room || "");
+      if (/^[A-Za-z0-9_-]{1,12}$/.test(room)) dest += (dest.includes("?") ? "&" : "?") + "room=" + encodeURIComponent(room);
+      return res.redirect(302, dest);
     }
     return res.sendFile(path.join(publicDir, "index.html"));
   });

@@ -14,20 +14,6 @@
   <meta name="theme-color" content="#0a0716" />
   <link rel="stylesheet" href="/styles.css" />
   <link rel="stylesheet" href="/acid-wallet.css" />
-  <meta property="og:title" content="Arcades on Acid — Free Play Arcade & Pub Games" />
-  <meta property="og:description" content="Perp Boy, Perpoker Face, Seaside 90-Ball Bingo, Acid Pontoon, and Acid Roulette — free play on phone or TV." />
-  <meta property="og:url" content="https://arcades-on-acid-hub.onrender.com/" />
-  <meta property="og:type" content="website" />
-  <meta property="og:image" content="https://arcades-on-acid-hub.onrender.com/og-arcades-on-acid.jpg?v=wip1" />
-  <meta property="og:image:secure_url" content="https://arcades-on-acid-hub.onrender.com/og-arcades-on-acid.jpg?v=wip1" />
-  <meta property="og:image:type" content="image/jpeg" />
-  <meta property="og:image:width" content="1280" />
-  <meta property="og:image:height" content="720" />
-  <meta property="og:image:alt" content="Arcades on Acid game hub" />
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Arcades on Acid — Free Play Arcade & Pub Games" />
-  <meta name="twitter:description" content="Perp Boy, Perpoker Face, Seaside 90-Ball Bingo, Acid Pontoon, and Acid Roulette — free play on phone or TV." />
-  <meta name="twitter:image" content="https://arcades-on-acid-hub.onrender.com/og-arcades-on-acid.jpg?v=wip1" />
   <script>
   // OLL-535 (JS47): the Hub must always rest at the very top on phones, never scrolled down behind the header.
   // Turn off the browser's scroll restoration (iOS Safari / in-app browsers restore ~100px on reload or Back),
@@ -96,6 +82,9 @@
     });
   })();
   </script>
+
+<!-- og-preview-js47 -->
+<meta property="og:type" content="website"><meta property="og:site_name" content="Arcades on Acid"><meta property="og:title" content="Arcades on Acid — Free Play Arcade & Pub Games"><meta property="og:description" content="Perp Boy, Perpoker Face, Seaside 90-Ball Bingo, Acid Pontoon and Acid Roulette — free play on phone or TV."><meta property="og:url" content="https://arcades-on-acid-hub.onrender.com/"><meta property="og:image" content="https://arcades-on-acid-hub.onrender.com/og-hub.jpg"><meta property="og:image:secure_url" content="https://arcades-on-acid-hub.onrender.com/og-hub.jpg"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Arcades on Acid — Free Play Arcade & Pub Games"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Arcades on Acid — Free Play Arcade & Pub Games"><meta name="twitter:description" content="Perp Boy, Perpoker Face, Seaside 90-Ball Bingo, Acid Pontoon and Acid Roulette — free play on phone or TV."><meta name="twitter:image" content="https://arcades-on-acid-hub.onrender.com/og-hub.jpg"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="icon" type="image/png" sizes="512x512" href="/icons/icon-512.png">
 </head>
 <body>
   <div class="bg-stage" aria-hidden="true">
@@ -375,7 +364,7 @@
   <script type="module" src="/hubWallet.js"></script>
   <script src="/quickStart.js" defer></script>
   <script type="module" src="/hubMenu.js"></script>
-<script src="/friendLinkOwner.js?v=fl1" defer></script>
+<script src="/friendLinkOwner.js?v=fl2" defer></script>
 <script src="/houseBankOwner.js?v=hb1" defer></script>
 <script src="/playersOwner.js?v=pm1" defer></script>
   <script type="module" src="/walletBackup.js"></script>
@@ -428,5 +417,10 @@
 <script src="/aoaStallNudge.js?v=stall1"></script>
 <script src="/aoaStallRollout.js?v=place6"></script>
 <script src="/aoaTraffic.js?v=pm1" data-game="hub" defer></script>
+<script src="/aoaHelloTv.js?v=htv1"></script>
+<button type="button" id="hubAddToTv" data-testid="hub-put-on-tv" style="display:block;margin:18px auto;min-height:60px;padding:10px 26px;border-radius:18px;border:3px solid #ffd54f;background:linear-gradient(#ffe27a,#ffb300);color:#1a1200;font:900 24px system-ui,sans-serif;cursor:pointer">📺 Put on TV</button>
+<script src="/aoaPutOnTv.js?v=ptv2" data-game="hub"></script>
+<script>document.getElementById("hubAddToTv").onclick=function(){window.__aoaPutOnTv.open(false)};</script>
+<script src="/aoaTvHelp.js?v=tvh1" data-game="hub"></script>
 </body>
 </html>
