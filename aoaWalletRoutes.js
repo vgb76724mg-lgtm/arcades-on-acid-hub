@@ -5,6 +5,8 @@
 // Free play-money chips only. No cash value, no cash-out.
 import express from "express";
 import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
 import { createWalletStore, normaliseCode, hashKey, normKey } from "./aoaWalletStore.js";
 
 const AOA_TABLE_STALE_MS = 1000 * 60 * 3;
@@ -343,7 +345,7 @@ function mountInto(app, getStore, options) {
     if (t.startsWith("00")) t = "+" + t.slice(2);
     if (/^07[0-9]{9}$/.test(t)) t = "+44" + t.slice(1);
     if (/^447[0-9]{9}$/.test(t)) t = "+" + t;
-    return /^\+?[0-9]{10,15}$/.test(t) ? t : "";
+    return /^\+447\d{9}$/.test(t) ? t : ""; // UK mobiles only (+44 7 / 07)
   }
   const phoneHash = (n) => crypto.createHmac("sha256", "aoa-phone-hash:" + phoneSecret()).update(n).digest("hex");
   function phoneEnc(n) {
@@ -439,19 +441,47 @@ function mountInto(app, getStore, options) {
   }
   const codeHash = (ph, code) => crypto.createHash("sha256").update("aoa-signin:" + ph + ":" + code).digest("hex");
   app.options("/api/aoa-signin/start", (req, res) => { cors(req, res); res.status(204).end(); });
+
+  // SMS cost controls (owner dials, persisted next to the wallet file)
+  const SMS_COST = 0.056;
+  const smsSettings = { dailyCap: 50, payingOnly: true };
+  let smsLog = []; // { t, ph, ip, dev }
+  const settingsFile = () => (process.env.AOA_WALLET_FILE || path.join(process.cwd(), "data", "aoa-wallets.json")) + ".sms.json";
+  try { const j = JSON.parse(fs.readFileSync(settingsFile(), "utf8")); Object.assign(smsSettings, j.settings || {}); smsLog = Array.isArray(j.log) ? j.log : []; } catch {}
+  function saveSms() { try { fs.mkdirSync(path.dirname(settingsFile()), { recursive: true }); const cut = Date.now() - 32 * 86400000; smsLog = smsLog.filter((x) => x.t > cut); fs.writeFileSync(settingsFile(), JSON.stringify({ settings: smsSettings, log: smsLog })); } catch {} }
+  function smsCounts() {
+    const now = new Date();
+    const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const monStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+    const today = smsLog.filter((x) => x.t >= dayStart).length, month = smsLog.filter((x) => x.t >= monStart).length;
+    return { today, month, costToday: +(today * SMS_COST).toFixed(3), costMonth: +(month * SMS_COST).toFixed(3), dailyCap: smsSettings.dailyCap, payingOnly: smsSettings.payingOnly };
+  }
+  function isPaying(rec) { const lv = rec && rec.ledger && rec.ledger.pass && rec.ledger.pass.level; return !!lv && lv !== "free"; }
+  function smsBlockReason(ph, ip, dev, target) {
+    const now = Date.now();
+    const mine = smsLog.filter((x) => x.ph === ph);
+    if (mine.some((x) => now - x.t < 60000)) return "minute";
+    if (mine.filter((x) => now - x.t < 86400000).length >= 3) return "day";
+    if (mine.filter((x) => now - x.t < 30 * 86400000).length >= 5) return "month";
+    if (smsLog.filter((x) => now - x.t < 3600000 && (x.ip === ip || (dev && x.dev === dev))).length >= 3) return "device";
+    if (smsCounts().today >= smsSettings.dailyCap) return "cap";
+    if (smsSettings.payingOnly && !isPaying(target)) return "paying";
+    return "";
+  }
+  const CODE_TTL_MS = Number(process.env.AOA_SIGNIN_CODE_TTL_MS) || 10 * 60 * 1000;
   app.post("/api/aoa-signin/start", express.json({ limit: "4kb" }), async (req, res) => {
     cors(req, res);
     const b = req.body && typeof req.body === "object" ? req.body : {};
     const n = normPhone(b.phone);
     if (!n) return res.status(400).json({ ok: false, error: "number" });
     const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
+    const dev = String(b.dev || "").slice(0, 64);
     const ph = phoneHash(n);
-    if (hitLimited(sendHits, "ph:" + ph, 3, 10 * 60 * 1000) || hitLimited(sendHits, "ip:" + ip, 10, 10 * 60 * 1000)) return res.status(429).json({ ok: false, error: "later" });
+    if (hitLimited(sendHits, "req:" + ip, 20, 10 * 60 * 1000)) return res.status(429).json({ ok: false, error: "later" });
     try {
       const callerPid = String(b.pid || "");
       const caller = store.PID_RE.test(callerPid) ? await authed(callerPid, normKey(b.key)) : null;
       let target = await findByPhone(ph);
-      // A signed-in phone asking for its own link: attach this number to its wallet (unless another wallet already has it).
       if (caller && !target) {
         await store.withRecord(caller.pid, (rec) => { rec.phone = { h: ph, e: phoneEnc(n), tail: n.slice(-2), at: Date.now() }; });
         target = await store.withRecord(caller.pid, () => ({ skip: true }), false).then((x) => x.rec);
@@ -459,23 +489,41 @@ function mountInto(app, getStore, options) {
       const auto = smsOn();
       if (!target) return res.json({ ok: true, auto, sent: false, known: false });
       const callerOwns = !!(caller && caller.pid === target.pid);
-      if (!smsOn() && !callerOwns) return res.json({ ok: true, auto: false, self: false }); // don't spoil a code already sent
-      const code = String(crypto.randomInt(0, 1000000)).padStart(6, "0");
-      signCodes.set(ph, { h: codeHash(ph, code), exp: Date.now() + 10 * 60 * 1000, tries: 0, pid: target.pid });
-      const r = await store.withRecord(target.pid, (rec) => ({ t: ensureRemember(rec) }));
+      if (!auto && !callerOwns) return res.json({ ok: true, auto: false, self: false });
+      let rec = signCodes.get(ph);
+      const reuse = !!(rec && rec.exp > Date.now() && rec.code && rec.pid === target.pid);
+      let code;
+      if (reuse) code = rec.code;
+      else {
+        code = String(crypto.randomInt(0, 1000000)).padStart(6, "0");
+        rec = { h: codeHash(ph, code), code, exp: Date.now() + CODE_TTL_MS, tries: 0, pid: target.pid, sent: false };
+        signCodes.set(ph, rec);
+      }
+      const r = await store.withRecord(target.pid, (x) => ({ t: ensureRemember(x) }));
       const base = String(process.env.AOA_PUBLIC_HUB_URL || (auto ? "https://arcades-on-acid-hub.onrender.com" : req.protocol + "://" + req.get("host"))).replace(/\/$/, "");
       const link = base + "/#aoarm=" + r.out.t;
       if (auto) {
+        if (reuse && rec.sent) return res.json({ ok: true, auto: true, sent: true, reused: true });
+        const why = smsBlockReason(ph, ip, dev, target);
+        if (why) {
+          if (callerOwns) return res.json({ ok: true, auto: false, self: true, code, link, fallback: why });
+          return res.json({ ok: true, auto: false, self: false, fallback: why });
+        }
         const to = phoneDec(target.phone.e) || n;
         const sid = process.env.TWILIO_ACCOUNT_SID;
         const form = new URLSearchParams({ To: to, From: process.env.TWILIO_FROM, Body: "Your Arcades on Acid code: " + code + "  Or tap: " + link });
-        const resp = await fetch("https://api.twilio.com/2010-04-01/Accounts/" + encodeURIComponent(sid) + "/Messages.json", {
-          method: "POST", headers: { Authorization: "Basic " + Buffer.from(sid + ":" + process.env.TWILIO_AUTH_TOKEN).toString("base64"), "Content-Type": "application/x-www-form-urlencoded" }, body: form.toString(),
-        });
-        return res.json({ ok: true, auto: true, sent: resp.ok });
+        smsLog.push({ t: Date.now(), ph, ip, dev }); saveSms();
+        let ok = false;
+        try {
+          const resp = await fetch("https://api.twilio.com/2010-04-01/Accounts/" + encodeURIComponent(sid) + "/Messages.json", {
+            method: "POST", headers: { Authorization: "Basic " + Buffer.from(sid + ":" + process.env.TWILIO_AUTH_TOKEN).toString("base64"), "Content-Type": "application/x-www-form-urlencoded" }, body: form.toString(),
+          });
+          ok = resp.ok;
+        } catch {}
+        rec.sent = ok;
+        return res.json({ ok: true, auto: true, sent: ok });
       }
-      // SMS off: only the phone that already holds this wallet may see the link/code, to text it to itself.
-      if (caller && caller.pid === target.pid) return res.json({ ok: true, auto: false, self: true, code, link });
+      if (callerOwns) return res.json({ ok: true, auto: false, self: true, code, link });
       return res.json({ ok: true, auto: false, self: false });
     } catch (e) { res.status(500).json({ ok: false }); }
   });
@@ -518,6 +566,136 @@ function mountInto(app, getStore, options) {
       });
       res.json(view(r.rec, { pid: r.rec.pid, key: deviceKey, name: r.rec.name || "", token: tok.out.t }));
     } catch (e) { res.status(500).json({ ok: false }); }
+  });
+
+
+  app.post("/api/aoa-wallet-owner/sms", express.json({ limit: "2kb" }), (req, res) => {
+    if (!ownerOk(req)) return res.status(403).json({ ok: false });
+    const b = req.body && typeof req.body === "object" ? req.body : {};
+    if (b.dailyCap !== undefined) { const c = Math.round(Number(b.dailyCap)); if (isFinite(c) && c >= 0 && c <= 10000) smsSettings.dailyCap = c; }
+    if (b.payingOnly !== undefined) smsSettings.payingOnly = !!b.payingOnly;
+    saveSms();
+    res.json(Object.assign({ ok: true, autoSms: smsOn() }, smsCounts()));
+  });
+  app.post("/api/aoa-wallet-owner/reset-code", express.json({ limit: "2kb" }), async (req, res) => {
+    if (!ownerOk(req)) return res.status(403).json({ ok: false });
+    const code = normaliseCode(req.body && req.body.code);
+    const found = code ? await store.findByCode(code) : null;
+    if (!found) return res.status(404).json({ ok: false, error: "notfound" });
+    const rc = String(crypto.randomInt(0, 100000000)).padStart(8, "0");
+    resetCodes.set(found.pid, { h: crypto.createHash("sha256").update("reset:" + rc).digest("hex"), exp: Date.now() + 30 * 60 * 1000 });
+    res.json({ ok: true, wallet: ownerView(found), resetCode: rc });
+  });
+
+
+  // ---------- password sign-in (31 Dec 2026, Gavin: "just create a password then, and a forgot password thing") ----------
+  const resetCodes = globalThis.__aoaResetCodes || (globalThis.__aoaResetCodes = new Map());
+  function pwHash(password, salt) {
+    salt = salt || crypto.randomBytes(16).toString("hex");
+    const h = crypto.scryptSync(String(password), salt, 32).toString("hex");
+    return { salt, h };
+  }
+  function pwOk(rec, password) {
+    if (!rec.pw || !rec.pw.h) return false;
+    const h = crypto.scryptSync(String(password), rec.pw.salt, 32).toString("hex");
+    return store.safeEq(h, rec.pw.h);
+  }
+  const pwFails = new Map();
+  function pwLocked(id) { const f = pwFails.get(id); if (!f) return false; if (f.lockUntil && f.lockUntil > Date.now()) return true; if (f.lockUntil && f.lockUntil <= Date.now()) pwFails.delete(id); return false; }
+  function pwFail(id) { const f = pwFails.get(id) || { n: 0 }; f.n++; if (f.n >= 5) f.lockUntil = Date.now() + 15 * 60 * 1000; pwFails.set(id, f); }
+  async function findByName(name) {
+    const t = String(name || "").trim().toLowerCase();
+    if (!t) return [];
+    return (await store.allRecords()).filter((r) => String(r.name || (r.ledger && r.ledger.n) || "").trim().toLowerCase() === t);
+  }
+  async function finishSignIn(pid, b) {
+    const fromPid = String(b.fromPid || "");
+    if (store.PID_RE.test(fromPid) && fromPid !== pid) {
+      const src = await authed(fromPid, normKey(b.fromKey));
+      if (src) await store.withRecord(pid, (dst) => {
+        merge(dst.ledger, src.ledger);
+        const held = heldTotal(src);
+        if (held > 0) dst.ledger.e["pw-held-" + fromPid.slice(0, 6) + "-" + Date.now().toString(36)] = { f: "chips", d: held };
+      });
+    }
+    const deviceKey = store.newKey();
+    const r = await store.withRecord(pid, (x) => {
+      x.keys = x.keys || [];
+      x.keys.push(hashKey(deviceKey));
+      if (x.keys.length > MAX_DEVICES + 8) x.keys.splice(0, x.keys.length - (MAX_DEVICES + 8));
+      ensureRemember(x);
+    });
+    return view(r.rec, { pid, key: deviceKey, name: r.rec.name || "", token: r.rec.remember && r.rec.remember.t });
+  }
+  app.options("/api/aoa-password/set", (req, res) => { cors(req, res); res.status(204).end(); });
+  app.post("/api/aoa-password/set", express.json({ limit: "4kb" }), async (req, res) => {
+    cors(req, res);
+    const b = req.body && typeof req.body === "object" ? req.body : {};
+    const pid = String(b.pid || "");
+    const password = String(b.password || "");
+    if (!store.PID_RE.test(pid)) return res.status(400).json({ ok: false });
+    if (password.length < 6 || password.length > 64) return res.status(400).json({ ok: false, error: "short" });
+    try {
+      if (!(await authed(pid, normKey(b.key)))) return denied(res);
+      await store.withRecord(pid, (rec) => { rec.pw = pwHash(password); });
+      res.json({ ok: true });
+    } catch (e) { res.status(500).json({ ok: false }); }
+  });
+  app.options("/api/aoa-password/login", (req, res) => { cors(req, res); res.status(204).end(); });
+  app.post("/api/aoa-password/login", express.json({ limit: "16kb" }), async (req, res) => {
+    cors(req, res);
+    const b = req.body && typeof req.body === "object" ? req.body : {};
+    const who = String(b.who || "").trim();
+    const password = String(b.password || "");
+    const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
+    const id = "pw:" + who.toLowerCase();
+    if (pwLocked(id)) return res.status(429).json({ ok: false, error: "locked" });
+    try {
+      let target = null;
+      const code = normaliseCode(who);
+      if (code) target = await store.findByCode(code);
+      if (!target) { const m = await findByName(who); if (m.length === 1) target = m[0]; else if (m.length > 1) { return res.status(409).json({ ok: false, error: "several" }); } }
+      if (!target || !password || !pwOk(target, password)) { pwFail(id); return res.status(403).json({ ok: false, error: "nomatch" }); }
+      pwFails.delete(id);
+      res.json(await finishSignIn(target.pid, b));
+    } catch (e) { res.status(500).json({ ok: false }); }
+  });
+  // Forgot password: reset with an owner one-time reset code, or from a phone already signed in (remember link / backup key).
+  app.options("/api/aoa-password/reset", (req, res) => { cors(req, res); res.status(204).end(); });
+  app.post("/api/aoa-password/reset", express.json({ limit: "4kb" }), async (req, res) => {
+    cors(req, res);
+    const b = req.body && typeof req.body === "object" ? req.body : {};
+    const password = String(b.password || "");
+    if (password.length < 6 || password.length > 64) return res.status(400).json({ ok: false, error: "short" });
+    try {
+      let pid = "";
+      if (b.resetCode) {
+        const code = normaliseCode(b.who);
+        const found = code ? await store.findByCode(code) : null;
+        const rc = found && resetCodes.get(found.pid);
+        const h = crypto.createHash("sha256").update("reset:" + String(b.resetCode).replace(/\D/g, "")).digest("hex");
+        if (!rc || rc.exp < Date.now() || !store.safeEq(rc.h, h)) return res.status(403).json({ ok: false, error: "nomatch" });
+        resetCodes.delete(found.pid);
+        pid = found.pid;
+      } else {
+        const p = String(b.pid || "");
+        if (!store.PID_RE.test(p) || !(await authed(p, normKey(b.key)))) return denied(res);
+        pid = p;
+      }
+      const saved = await store.withRecord(pid, (rec) => { rec.pw = pwHash(password); return rec.code || ""; });
+      pwFails.delete("pw:" + String(saved.out || "").toLowerCase());
+      pwFails.delete("pw:" + String(saved.rec.name || "").trim().toLowerCase());
+      res.json(await finishSignIn(pid, b));
+    } catch (e) { res.status(500).json({ ok: false }); }
+  });
+  app.post("/api/aoa-password/status", express.json({ limit: "2kb" }), async (req, res) => {
+    cors(req, res);
+    const b = req.body && typeof req.body === "object" ? req.body : {};
+    const p = String(b.pid || "");
+    if (!store.PID_RE.test(p)) return res.status(400).json({ ok: false });
+    const rec = await authed(p, normKey(b.key));
+    if (!rec) return denied(res);
+    res.json({ ok: true, hasPassword: !!(rec.pw && rec.pw.h), hasPhone: !!rec.phone });
   });
 
   // ---------- owner (PIN) ----------
