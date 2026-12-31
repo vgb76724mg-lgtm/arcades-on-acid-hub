@@ -24,6 +24,22 @@ a.tile small{font-size:15px;font-weight:700;opacity:.8}
 }
 a.tile:focus,a.tile:focus-visible,.live a:focus,.live button:focus{outline:6px solid #fff;outline-offset:6px;box-shadow:0 0 0 12px #ff3cc8,0 0 40px #ffd54f;transform:scale(1.04)}
 a.tile,.live a,.live button{transition:transform .12s}
+
+/* Short landscape TV (31 Dec 2026, JS47): with several live rooms listed, the game cards were pushed below the fold and the Neon Pub Quiz title was clipped. Compact the header and live list so all six cards fit on a 1280x720 TV. */
+@media (min-width: 900px) and (max-height: 820px) and (orientation: landscape) {
+  body{padding:10px 16px}
+  h1{font-size:40px;margin:0 0 2px}
+  p.sub{margin:0 0 8px;font-size:18px}
+  .live.on{display:flex;flex-wrap:wrap;gap:6px 10px;justify-content:center;margin-bottom:10px}
+  .live .row{margin:0;flex:0 1 auto}
+  .live a{padding:7px 12px;font-size:17px;margin:0;white-space:nowrap}
+  .live button{min-width:76px;font-size:16px;border-width:2px;padding:4px 8px}
+  .grid{gap:12px}
+  a.tile{min-height:118px;font-size:32px}
+  a.tile small{font-size:16px}
+  .foot{margin-top:8px}
+  #hubAddToTv{margin:8px auto !important;min-height:44px !important;font-size:20px !important}
+}
 </style>
 <!-- og-preview-js47 -->
 <meta property="og:type" content="website"><meta property="og:site_name" content="Arcades on Acid"><meta property="og:title" content="Put on TV · Arcades on Acid"><meta property="og:description" content="Type the short address on your smart TV, pick a game, and play on the big screen."><meta property="og:url" content="https://arcades-on-acid-hub.onrender.com/tv"><meta property="og:image" content="https://arcades-on-acid-hub.onrender.com/og-tv.jpg"><meta property="og:image:secure_url" content="https://arcades-on-acid-hub.onrender.com/og-tv.jpg"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Put on TV · Arcades on Acid"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Put on TV · Arcades on Acid"><meta name="twitter:description" content="Type the short address on your smart TV, pick a game, and play on the big screen."><meta name="twitter:image" content="https://arcades-on-acid-hub.onrender.com/og-tv.jpg"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="icon" type="image/png" sizes="512x512" href="/icons/icon-512.png">
