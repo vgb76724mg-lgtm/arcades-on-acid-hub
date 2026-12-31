@@ -7,6 +7,7 @@ import { qrSvgPath } from "./shared/qr.js";
 import { speedStatic, keepMediaCache } from "./speedStatic.js";
 import { mountPassRoutes } from "./passRoutes.js"; // All-Games Pass & Party Packs (local, JS47)
 import { mountFriendLinks } from "./friendLink.js"; // Two-week friend links (local, JS47)
+import { mountWalletRoutes } from "./aoaWalletRoutes.js"; // Permanent shared wallets (local, JS47)
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, "public");
@@ -93,6 +94,7 @@ export function createHubServer(options = {}) {
   // Pass routes first so the Stripe webhook can read its raw body (AOA_PASSES_ENABLED=0 switches them off).
   mountPassRoutes(app);
   app.use(express.json({ limit: "64kb" }));
+  mountWalletRoutes(app, { getOwnerPin }); // Permanent shared wallets: takes over the wallet relay routes below (JS47)
 
   // ---- AOA shared player wallet relay (27 Dec 2026, local, JS47) ----
   // Keeps one player's ledger of wallet changes so the Hub and games on separate onrender.com sites share one wallet.

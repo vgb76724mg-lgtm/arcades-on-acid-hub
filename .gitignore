@@ -3,3 +3,4 @@ hub-overrides.json
 *.log
 verify/
 data/passes_store.json
+data/aoa-wallets.json
