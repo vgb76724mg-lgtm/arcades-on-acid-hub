@@ -259,6 +259,37 @@ export function createHubServer(options = {}) {
     res.send(AOA_VCARD);
   });
 
+
+  // Put on TV (item 7) + Hello TV (item 10): short address /tv opens the TV picker. JS47.
+  app.get(["/tv", "/tv/"], (_req, res) => {
+    res.setHeader("Cache-Control", "no-cache");
+    res.sendFile(path.join(PUBLIC_DIR, "tv.html"));
+  });
+  const LIVE_TV_GAMES = {
+    bingo: process.env.AOA_BINGO_ORIGIN || "https://seaside-90-ball-bingo.onrender.com",
+    blackjack: process.env.AOA_BLACKJACK_ORIGIN || "https://thrybergh-blackjack.onrender.com",
+    quiz: process.env.AOA_QUIZ_ORIGIN || "https://neon-pub-quiz.onrender.com",
+    pontoon: process.env.AOA_PONTOON_ORIGIN || "https://acid-pontoon.onrender.com",
+    poker: process.env.AOA_POKER_ORIGIN || "https://perpoker-face-preview.onrender.com",
+    roulette: process.env.AOA_ROULETTE_ORIGIN || "https://acid-roulette.onrender.com",
+  };
+  app.get("/api/live-tv", async (_req, res) => {
+    const live = [];
+    await Promise.all(Object.entries(LIVE_TV_GAMES).map(async ([game, origin]) => {
+      try {
+        const ctl = new AbortController();
+        const t = setTimeout(() => ctl.abort(), 3500);
+        const r = await fetch(origin.replace(/\/+$/, "") + "/api/live-tv", { signal: ctl.signal });
+        clearTimeout(t);
+        if (!r.ok) return;
+        const d = await r.json();
+        const rooms = Array.isArray(d.rooms) ? d.rooms.filter((c) => /^[A-Z0-9]{4}$/.test(String(c))).slice(0, 6) : [];
+        if (rooms.length) live.push({ game, rooms });
+      } catch {}
+    }));
+    res.set("Cache-Control", "no-store").json({ live });
+  });
+
   // Friend links: /friend/hub/<token> opens the Hub while active, else a friendly expired page (JS47)
   mountFriendLinks(app, { rootDir: __dirname, publicDir: PUBLIC_DIR, getOwnerPin, pinsMatch });
 
