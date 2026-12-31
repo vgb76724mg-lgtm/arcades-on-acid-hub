@@ -15,7 +15,19 @@ a.tile small{font-size:15px;font-weight:700;opacity:.8}
 .live .row{display:flex;gap:8px;margin:8px 0}.live button{min-width:110px;border-radius:18px;border:3px solid #ffd54f;background:#1d1246;color:#fff;font:900 20px system-ui;cursor:pointer}.live a{flex:1;display:block;padding:16px;border-radius:18px;background:linear-gradient(#ffe27a,#ffb300);color:#1a1200;font-weight:900;font-size:clamp(20px,3vw,30px);text-decoration:none;margin:8px 0}
 .foot{margin-top:22px;font-size:14px;opacity:.7}
 .addr{display:inline-block;margin-top:8px;padding:6px 14px;border-radius:12px;border:2px dashed #ffd54f;font-weight:900;letter-spacing:.04em}
-</style></head>
+
+/* TV-friendly / remote D-pad (JS47) */
+@media (min-width: 900px){
+  a.tile{min-height:200px;font-size:clamp(28px,3.4vw,44px)}
+  a.tile small{font-size:20px}
+  .grid{grid-template-columns:repeat(3,1fr);gap:22px;max-width:1400px}
+}
+a.tile:focus,a.tile:focus-visible,.live a:focus,.live button:focus{outline:6px solid #fff;outline-offset:6px;box-shadow:0 0 0 12px #ff3cc8,0 0 40px #ffd54f;transform:scale(1.04)}
+a.tile,.live a,.live button{transition:transform .12s}
+</style>
+<!-- og-preview-js47 -->
+<meta property="og:type" content="website"><meta property="og:site_name" content="Arcades on Acid"><meta property="og:title" content="Put on TV · Arcades on Acid"><meta property="og:description" content="Type the short address on your smart TV, pick a game, and play on the big screen."><meta property="og:url" content="https://arcades-on-acid-hub.onrender.com/tv"><meta property="og:image" content="https://arcades-on-acid-hub.onrender.com/og-tv.jpg"><meta property="og:image:secure_url" content="https://arcades-on-acid-hub.onrender.com/og-tv.jpg"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Put on TV · Arcades on Acid"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Put on TV · Arcades on Acid"><meta name="twitter:description" content="Type the short address on your smart TV, pick a game, and play on the big screen."><meta name="twitter:image" content="https://arcades-on-acid-hub.onrender.com/og-tv.jpg"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="icon" type="image/png" sizes="512x512" href="/icons/icon-512.png">
+<link rel="apple-touch-icon" sizes="512x512" href="/icons/icon-512.png"><link rel="apple-touch-icon-precomposed" href="/icons/icon-512.png"></head>
 <body>
 <h1>📺 Put on TV</h1>
 <p class="sub">Pick the game to show on this TV. Then scan its QR with phones to join.</p>
@@ -48,6 +60,33 @@ a.tile small{font-size:15px;font-weight:700;opacity:.8}
     });
     if (html) { box.innerHTML = html; box.classList.add("on"); box.querySelectorAll('.liveShare').forEach(function(b){ b.onclick = function(){ var u = b.dataset.url; var text = 'Live TV game on right now. Open on a TV or phone: ' + u; if (navigator.share) navigator.share({ title: 'Arcades on Acid TV', text: text, url: u }).catch(function(){}); else if (navigator.clipboard) navigator.clipboard.writeText(text).then(function(){ b.textContent = '✓ Copied'; }); }; }); }
   }).catch(function(){});
+})();
+</script>
+
+<script id="tvRemoteNav">
+(function(){
+  function items(){ return Array.prototype.filter.call(document.querySelectorAll('#liveBox a, #liveBox button, a.tile'), function(e){ return e.getClientRects().length; }); }
+  function center(e){ var r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
+  document.addEventListener('keydown', function(ev){
+    var k = ev.key;
+    if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].indexOf(k) < 0) return;
+    var list = items(); if (!list.length) return;
+    ev.preventDefault();
+    var cur = list.indexOf(document.activeElement);
+    if (cur < 0) { list[0].focus(); return; }
+    var c = center(list[cur]), best = null, bestScore = Infinity;
+    list.forEach(function(e, i){
+      if (i === cur) return;
+      var p = center(e), dx = p.x - c.x, dy = p.y - c.y;
+      var ok = (k === 'ArrowLeft' && dx < -10) || (k === 'ArrowRight' && dx > 10) || (k === 'ArrowUp' && dy < -10) || (k === 'ArrowDown' && dy > 10);
+      if (!ok) return;
+      var horiz = k === 'ArrowLeft' || k === 'ArrowRight';
+      var score = horiz ? Math.abs(dx) + Math.abs(dy) * 3 : Math.abs(dy) + Math.abs(dx) * 3;
+      if (score < bestScore) { bestScore = score; best = e; }
+    });
+    if (best) { best.focus(); best.scrollIntoView({ block: 'nearest' }); }
+  });
+  window.addEventListener('load', function(){ var l = items(); if (l.length && !document.activeElement || document.activeElement === document.body) { if (l.length) l[0].focus(); } });
 })();
 </script>
 </body></html>
