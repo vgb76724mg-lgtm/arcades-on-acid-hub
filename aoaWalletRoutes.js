@@ -5,13 +5,14 @@
 // Free play-money chips only. No cash value, no cash-out.
 import express from "express";
 import crypto from "node:crypto";
-import { createWalletStore, normaliseCode, hashKey } from "./aoaWalletStore.js";
+import { createWalletStore, normaliseCode, hashKey, normKey } from "./aoaWalletStore.js";
 
 const AOA_TABLE_STALE_MS = 1000 * 60 * 3;
 const AOA_TABLE_START = 5000;
 const MAX_DEVICES = 12;
-const RESTORE_WINDOW_MS = 10 * 60 * 1000;
-const RESTORE_MAX_FAILS = 8;
+const RESTORE_WINDOW_MS = 15 * 60 * 1000;
+const RESTORE_MAX_FAILS = 5; // wrong tries per code (and per phone address) before a 15-minute lockout
+const RESTORE_IP_MAX_FAILS = 15;
 
 export function mountWalletRoutes(app, options = {}) {
   const ready = createWalletStore(options);
@@ -37,7 +38,7 @@ function mountInto(app, getStore, options) {
     res.setHeader("Cache-Control", "no-store");
   }
   const pidOf = (req) => String(req.params.pid || "");
-  const keyOf = (req) => { const k = String(req.get("x-aoa-key") || "").toLowerCase(); return store.KEY_RE.test(k) ? k : ""; };
+  const keyOf = (req) => { const k = normKey(req.get("x-aoa-key") || ""); return store.KEY_RE.test(k) ? k : ""; };
 
   // Same merge rules as the original relay: entries merge by id, repeats never duplicate.
   function merge(dst, src) {
@@ -189,7 +190,7 @@ function mountInto(app, getStore, options) {
     const pid = String(b.pid || "");
     if (!store.PID_RE.test(pid)) return res.status(400).json({ ok: false });
     const name = String(b.name || "").replace(/[<>"'&]/g, "").trim().slice(0, 16);
-    let key = String(b.key || "").toLowerCase(); if (!store.KEY_RE.test(key)) key = "";
+    let key = normKey(b.key); if (!store.KEY_RE.test(key)) key = "";
     try {
       let issued = "";
       const r = await store.withRecord(pid, async (rec) => {
@@ -219,7 +220,7 @@ function mountInto(app, getStore, options) {
     const f = fails.get(id);
     if (!f) return false;
     if (Date.now() - f.t > RESTORE_WINDOW_MS) { fails.delete(id); return false; }
-    return f.n >= RESTORE_MAX_FAILS;
+    return f.n >= (id.startsWith("ip:") ? RESTORE_IP_MAX_FAILS : RESTORE_MAX_FAILS);
   }
   function noteFail(id) { const f = fails.get(id) || { n: 0, t: Date.now() }; f.n++; fails.set(id, f); }
   app.options("/api/aoa-wallet-code/restore", (req, res) => { cors(req, res); res.status(204).end(); });
@@ -236,6 +237,286 @@ function mountInto(app, getStore, options) {
       if (!found || !found.keys.length || !keyOk(found, key)) { noteFail("ip:" + ip); noteFail("code:" + code); return res.status(403).json({ ok: false, error: "nomatch" }); }
       const r = await store.withRecord(found.pid, () => ({ skip: true }), false);
       res.json(view(r.rec, { pid: r.rec.pid, name: r.rec.name || "" }));
+    } catch (e) { res.status(500).json({ ok: false }); }
+  });
+
+
+  // ---------- personal "remember me" link (31 Dec 2026, Gavin: "txt a link .. something easy .. remember me !!") ----------
+  // Each wallet gets one long random token. The link is HUB/#aoarm=<token>: the token stays in the # part, so it is not sent
+  // to any server in the address and is stripped on arrival. Only a hash is stored for lookup. Owner can switch a link off.
+  const rememberHash = (t) => crypto.createHash("sha256").update("aoa-remember:" + String(t)).digest("hex");
+  const newToken = () => crypto.randomBytes(24).toString("base64url");
+  function ensureRemember(rec) {
+    if (rec.remember && rec.remember.t && !rec.remember.off) return rec.remember.t;
+    const t = newToken();
+    rec.remember = { t, h: rememberHash(t), off: false, at: Date.now() };
+    return t;
+  }
+  async function authed(pid, key) {
+    const { rec, missing } = await store.withRecord(pid, () => ({ skip: true }), false);
+    if (missing || !rec) return null;
+    if (rec.keys && rec.keys.length && (!key || !keyOk(rec, key))) return null;
+    return rec;
+  }
+  app.options("/api/aoa-remember/link", (req, res) => { cors(req, res); res.status(204).end(); });
+  app.post("/api/aoa-remember/link", express.json({ limit: "4kb" }), async (req, res) => {
+    cors(req, res);
+    const b = req.body && typeof req.body === "object" ? req.body : {};
+    const pid = String(b.pid || "");
+    if (!store.PID_RE.test(pid)) return res.status(400).json({ ok: false });
+    try {
+      const ok = await authed(pid, normKey(b.key));
+      if (!ok) return denied(res);
+      const r = await store.withRecord(pid, (rec) => ({ t: ensureRemember(rec) }));
+      res.json({ ok: true, token: r.out.t });
+    } catch (e) { res.status(500).json({ ok: false }); }
+  });
+  app.options("/api/aoa-remember/open", (req, res) => { cors(req, res); res.status(204).end(); });
+  app.post("/api/aoa-remember/open", express.json({ limit: "256kb" }), async (req, res) => {
+    cors(req, res);
+    const b = req.body && typeof req.body === "object" ? req.body : {};
+    const token = String(b.token || "");
+    if (!/^[A-Za-z0-9_-]{20,64}$/.test(token)) return res.status(403).json({ ok: false, error: "nomatch" });
+    try {
+      const found = await store.findByRemember(rememberHash(token));
+      if (!found) return res.status(403).json({ ok: false, error: "nomatch" });
+      // Merge the wallet this phone already had (proved by its pid + key) into the remembered wallet. Never lose chips.
+      const fromPid = String(b.fromPid || "");
+      if (store.PID_RE.test(fromPid) && fromPid !== found.pid) {
+        const src = await authed(fromPid, normKey(b.fromKey));
+        if (src) {
+          await store.withRecord(found.pid, (rec) => {
+            merge(rec.ledger, src.ledger);
+            const held = heldTotal(src);
+            if (held > 0) { rec.ledger.e["remember-held-" + fromPid.slice(0, 6) + "-" + Date.now().toString(36)] = { f: "chips", d: held }; }
+            if (!rec.name && src.name) rec.name = src.name;
+          });
+          await store.withRecord(fromPid, (rec) => { rec.mergedInto = found.pid; });
+        }
+      }
+      if (b.ledger && typeof b.ledger === "object" && fromPid && String(b.ledger.p || "") === fromPid) {
+        const src = await authed(fromPid, normKey(b.fromKey));
+        if (src) await store.withRecord(found.pid, (rec) => { merge(rec.ledger, b.ledger); });
+      }
+      // Give this phone its own device key for the remembered wallet (kept on the phone, never shown).
+      const deviceKey = store.newKey();
+      const r = await store.withRecord(found.pid, (rec) => {
+        rec.keys = rec.keys || [];
+        rec.keys.push(hashKey(deviceKey));
+        if (rec.keys.length > MAX_DEVICES + 8) rec.keys.splice(0, rec.keys.length - (MAX_DEVICES + 8));
+      });
+      res.json(view(r.rec, { pid: r.rec.pid, key: deviceKey, name: r.rec.name || (r.rec.ledger && r.rec.ledger.n) || "", token }));
+    } catch (e) { res.status(500).json({ ok: false }); }
+  });
+  // Owner: switch one player's link off (lost phone). The player's own phone gets a fresh link next time it asks.
+  app.post("/api/aoa-wallet-owner/remember-off", express.json({ limit: "2kb" }), async (req, res) => {
+    if (!ownerOk(req)) return res.status(403).json({ ok: false });
+    const code = normaliseCode(req.body && req.body.code);
+    if (!code) return res.status(400).json({ ok: false, error: "code" });
+    const found = await store.findByCode(code);
+    if (!found) return res.status(404).json({ ok: false, error: "notfound" });
+    const r = await store.withRecord(found.pid, (rec) => { if (rec.remember) rec.remember.off = true; });
+    res.json({ ok: true, wallet: ownerView(r.rec), linkOff: true });
+  });
+
+  // Personal contact card: same vCard 3.0 style, but its link is this player's own remember-me link. Generic /arcades-on-acid.vcf unchanged.
+  app.get("/my-card/:token.vcf", async (req, res) => {
+    const token = String(req.params.token || "");
+    const found = /^[A-Za-z0-9_-]{20,64}$/.test(token) ? await store.findByRemember(rememberHash(token)) : null;
+    if (!found) return res.status(404).type("text/plain").send("This link is switched off.");
+    const base = String(process.env.AOA_PUBLIC_HUB_URL || (req.protocol + "://" + req.get("host"))).replace(/\/$/, "");
+    const card = ["BEGIN:VCARD", "VERSION:3.0", "N:;Arcades on Acid;;;", "FN:Arcades on Acid" + (found.name ? " (" + String(found.name).replace(/[;:,\\]/g, "") + ")" : ""), "ORG:Arcades on Acid",
+      "URL:" + base + "/#aoarm=" + token, "NOTE:My own Arcades on Acid link. Just for me.", "END:VCARD", ""].join("\r\n");
+    res.setHeader("Content-Type", "text/vcard; charset=utf-8");
+    res.setHeader("Content-Disposition", 'inline; filename="arcades-on-acid.vcf"');
+    res.setHeader("Cache-Control", "no-store");
+    res.send(card);
+  });
+
+
+  // ---------- optional mobile number, only to text the player their own link (31 Dec 2026) ----------
+  // Stored as a salted hash for lookup plus an encrypted copy (needed only if automatic SMS is switched on later).
+  // Never returned to anyone, never put in links. A number alone never signs anyone in.
+  const phoneSecret = () => String(process.env.AOA_PHONE_SECRET || process.env.AOA_WALLET_DB_URL || process.env.DATABASE_URL || "aoa-local-phone-secret");
+  function normPhone(s) {
+    let t = String(s || "").replace(/[^0-9+]/g, "");
+    if (t.startsWith("00")) t = "+" + t.slice(2);
+    if (/^07[0-9]{9}$/.test(t)) t = "+44" + t.slice(1);
+    if (/^447[0-9]{9}$/.test(t)) t = "+" + t;
+    return /^\+?[0-9]{10,15}$/.test(t) ? t : "";
+  }
+  const phoneHash = (n) => crypto.createHmac("sha256", "aoa-phone-hash:" + phoneSecret()).update(n).digest("hex");
+  function phoneEnc(n) {
+    const key = crypto.createHash("sha256").update("aoa-phone-enc:" + phoneSecret()).digest();
+    const iv = crypto.randomBytes(12);
+    const c = crypto.createCipheriv("aes-256-gcm", key, iv);
+    const enc = Buffer.concat([c.update(n, "utf8"), c.final()]);
+    return Buffer.concat([iv, c.getAuthTag(), enc]).toString("base64");
+  }
+  function phoneDec(s) {
+    try {
+      const b = Buffer.from(String(s), "base64");
+      const key = crypto.createHash("sha256").update("aoa-phone-enc:" + phoneSecret()).digest();
+      const d = crypto.createDecipheriv("aes-256-gcm", key, b.subarray(0, 12));
+      d.setAuthTag(b.subarray(12, 28));
+      return Buffer.concat([d.update(b.subarray(28)), d.final()]).toString("utf8");
+    } catch { return ""; }
+  }
+  async function findByPhone(h) {
+    for (const rec of await store.allRecords()) if (rec.phone && rec.phone.h === h) return rec;
+    return null;
+  }
+  app.options("/api/aoa-remember/phone", (req, res) => { cors(req, res); res.status(204).end(); });
+  app.post("/api/aoa-remember/phone", express.json({ limit: "4kb" }), async (req, res) => {
+    cors(req, res);
+    const b = req.body && typeof req.body === "object" ? req.body : {};
+    const pid = String(b.pid || "");
+    if (!store.PID_RE.test(pid)) return res.status(400).json({ ok: false });
+    try {
+      if (!(await authed(pid, normKey(b.key)))) return denied(res);
+      if (b.delete) { await store.withRecord(pid, (rec) => { delete rec.phone; }); return res.json({ ok: true, saved: false }); }
+      const n = normPhone(b.phone);
+      if (!n) return res.status(400).json({ ok: false, error: "number" });
+      await store.withRecord(pid, (rec) => { rec.phone = { h: phoneHash(n), e: phoneEnc(n), tail: n.slice(-2), at: Date.now() }; });
+      res.json({ ok: true, saved: true });
+    } catch (e) { res.status(500).json({ ok: false }); }
+  });
+
+  // Automatic SMS, OFF unless TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN and TWILIO_FROM are all set (paid later).
+  const smsOn = () => !!(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_FROM);
+  const smsHits = new Map();
+  function smsLimited(id, max, windowMs) {
+    const now = Date.now();
+    const arr = (smsHits.get(id) || []).filter((t) => now - t < windowMs);
+    if (arr.length >= max) { smsHits.set(id, arr); return true; }
+    arr.push(now); smsHits.set(id, arr); return false;
+  }
+  app.get("/api/aoa-remember/sms-status", (req, res) => { cors(req, res); res.json({ ok: true, autoSms: smsOn() }); });
+  app.options("/api/aoa-remember/sms", (req, res) => { cors(req, res); res.status(204).end(); });
+  app.post("/api/aoa-remember/sms", express.json({ limit: "4kb" }), async (req, res) => {
+    cors(req, res);
+    if (!smsOn()) return res.status(404).json({ ok: false, error: "off" });
+    const b = req.body && typeof req.body === "object" ? req.body : {};
+    const pid = String(b.pid || "");
+    if (!store.PID_RE.test(pid)) return res.status(400).json({ ok: false });
+    const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
+    if (smsLimited("p:" + pid, 3, 60 * 60 * 1000) || smsLimited("ip:" + ip, 10, 60 * 60 * 1000)) return res.status(429).json({ ok: false, error: "later" });
+    try {
+      const rec = await authed(pid, normKey(b.key));
+      if (!rec || !rec.phone) return res.status(400).json({ ok: false, error: "nonumber" });
+      const to = phoneDec(rec.phone.e);
+      if (!to) return res.status(400).json({ ok: false, error: "nonumber" });
+      const r = await store.withRecord(pid, (x) => ({ t: ensureRemember(x) }));
+      const base = String(process.env.AOA_PUBLIC_HUB_URL || "https://arcades-on-acid-hub.onrender.com").replace(/\/$/, "");
+      const sid = process.env.TWILIO_ACCOUNT_SID;
+      const form = new URLSearchParams({ To: to, From: process.env.TWILIO_FROM, Body: "Your Arcades on Acid link (just for you, don't share it): " + base + "/#aoarm=" + r.out.t });
+      const resp = await fetch("https://api.twilio.com/2010-04-01/Accounts/" + encodeURIComponent(sid) + "/Messages.json", {
+        method: "POST", headers: { Authorization: "Basic " + Buffer.from(sid + ":" + process.env.TWILIO_AUTH_TOKEN).toString("base64"), "Content-Type": "application/x-www-form-urlencoded" }, body: form.toString(),
+      });
+      res.json({ ok: resp.ok });
+    } catch (e) { res.status(500).json({ ok: false }); }
+  });
+  // Owner lookup by mobile number (PIN). Shows the wallet, never the number.
+  app.post("/api/aoa-wallet-owner/lookup-phone", express.json({ limit: "2kb" }), async (req, res) => {
+    if (!ownerOk(req)) return res.status(403).json({ ok: false });
+    const n = normPhone(req.body && req.body.phone);
+    if (!n) return res.status(400).json({ ok: false, error: "number" });
+    const rec = await findByPhone(phoneHash(n));
+    if (!rec) return res.status(404).json({ ok: false, error: "notfound" });
+    res.set("Cache-Control", "no-store").json({ ok: true, wallet: ownerView(rec) });
+  });
+
+
+  // ---------- phone sign-in: 6-digit code + one-tap link (31 Dec 2026) ----------
+  // Codes live 10 minutes, are stored hashed, single use. Sends and attempts are rate limited.
+  const signCodes = new Map(); // phoneHash -> { h, exp, tries, pid }
+  const sendHits = new Map();
+  function hitLimited(map, id, max, win) {
+    const now = Date.now();
+    const arr = (map.get(id) || []).filter((t) => now - t < win);
+    if (arr.length >= max) { map.set(id, arr); return true; }
+    arr.push(now); map.set(id, arr); return false;
+  }
+  const codeHash = (ph, code) => crypto.createHash("sha256").update("aoa-signin:" + ph + ":" + code).digest("hex");
+  app.options("/api/aoa-signin/start", (req, res) => { cors(req, res); res.status(204).end(); });
+  app.post("/api/aoa-signin/start", express.json({ limit: "4kb" }), async (req, res) => {
+    cors(req, res);
+    const b = req.body && typeof req.body === "object" ? req.body : {};
+    const n = normPhone(b.phone);
+    if (!n) return res.status(400).json({ ok: false, error: "number" });
+    const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
+    const ph = phoneHash(n);
+    if (hitLimited(sendHits, "ph:" + ph, 3, 10 * 60 * 1000) || hitLimited(sendHits, "ip:" + ip, 10, 10 * 60 * 1000)) return res.status(429).json({ ok: false, error: "later" });
+    try {
+      const callerPid = String(b.pid || "");
+      const caller = store.PID_RE.test(callerPid) ? await authed(callerPid, normKey(b.key)) : null;
+      let target = await findByPhone(ph);
+      // A signed-in phone asking for its own link: attach this number to its wallet (unless another wallet already has it).
+      if (caller && !target) {
+        await store.withRecord(caller.pid, (rec) => { rec.phone = { h: ph, e: phoneEnc(n), tail: n.slice(-2), at: Date.now() }; });
+        target = await store.withRecord(caller.pid, () => ({ skip: true }), false).then((x) => x.rec);
+      }
+      const auto = smsOn();
+      if (!target) return res.json({ ok: true, auto, sent: false, known: false });
+      const callerOwns = !!(caller && caller.pid === target.pid);
+      if (!smsOn() && !callerOwns) return res.json({ ok: true, auto: false, self: false }); // don't spoil a code already sent
+      const code = String(crypto.randomInt(0, 1000000)).padStart(6, "0");
+      signCodes.set(ph, { h: codeHash(ph, code), exp: Date.now() + 10 * 60 * 1000, tries: 0, pid: target.pid });
+      const r = await store.withRecord(target.pid, (rec) => ({ t: ensureRemember(rec) }));
+      const base = String(process.env.AOA_PUBLIC_HUB_URL || (auto ? "https://arcades-on-acid-hub.onrender.com" : req.protocol + "://" + req.get("host"))).replace(/\/$/, "");
+      const link = base + "/#aoarm=" + r.out.t;
+      if (auto) {
+        const to = phoneDec(target.phone.e) || n;
+        const sid = process.env.TWILIO_ACCOUNT_SID;
+        const form = new URLSearchParams({ To: to, From: process.env.TWILIO_FROM, Body: "Your Arcades on Acid code: " + code + "  Or tap: " + link });
+        const resp = await fetch("https://api.twilio.com/2010-04-01/Accounts/" + encodeURIComponent(sid) + "/Messages.json", {
+          method: "POST", headers: { Authorization: "Basic " + Buffer.from(sid + ":" + process.env.TWILIO_AUTH_TOKEN).toString("base64"), "Content-Type": "application/x-www-form-urlencoded" }, body: form.toString(),
+        });
+        return res.json({ ok: true, auto: true, sent: resp.ok });
+      }
+      // SMS off: only the phone that already holds this wallet may see the link/code, to text it to itself.
+      if (caller && caller.pid === target.pid) return res.json({ ok: true, auto: false, self: true, code, link });
+      return res.json({ ok: true, auto: false, self: false });
+    } catch (e) { res.status(500).json({ ok: false }); }
+  });
+  app.options("/api/aoa-signin/verify", (req, res) => { cors(req, res); res.status(204).end(); });
+  app.post("/api/aoa-signin/verify", express.json({ limit: "256kb" }), async (req, res) => {
+    cors(req, res);
+    const b = req.body && typeof req.body === "object" ? req.body : {};
+    const n = normPhone(b.phone);
+    const code = String(b.code || "").replace(/[^0-9]/g, "");
+    const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
+    if (hitLimited(sendHits, "vip:" + ip, 20, 10 * 60 * 1000)) return res.status(429).json({ ok: false, error: "later" });
+    if (!n || code.length !== 6) return res.status(403).json({ ok: false, error: "nomatch" });
+    const ph = phoneHash(n);
+    const rec = signCodes.get(ph);
+    if (!rec || rec.exp < Date.now() || rec.tries >= 5) { if (rec && (rec.exp < Date.now() || rec.tries >= 5)) signCodes.delete(ph); return res.status(403).json({ ok: false, error: "nomatch" }); }
+    rec.tries++;
+    if (!store.safeEq(rec.h, codeHash(ph, code))) return res.status(403).json({ ok: false, error: "nomatch" });
+    signCodes.delete(ph);
+    try {
+      const found = await store.withRecord(rec.pid, () => ({ skip: true }), false);
+      if (found.missing) return res.status(403).json({ ok: false });
+      const tok = await store.withRecord(rec.pid, (x) => ({ t: ensureRemember(x) }));
+      // reuse remember open logic by returning token; client calls open. Simpler: do merge here.
+      const fromPid = String(b.fromPid || "");
+      if (store.PID_RE.test(fromPid) && fromPid !== rec.pid) {
+        const src = await authed(fromPid, normKey(b.fromKey));
+        if (src) {
+          await store.withRecord(rec.pid, (dst) => {
+            merge(dst.ledger, src.ledger);
+            const held = heldTotal(src);
+            if (held > 0) dst.ledger.e["signin-held-" + fromPid.slice(0, 6) + "-" + Date.now().toString(36)] = { f: "chips", d: held };
+          });
+        }
+      }
+      const deviceKey = store.newKey();
+      const r = await store.withRecord(rec.pid, (x) => {
+        x.keys = x.keys || [];
+        x.keys.push(hashKey(deviceKey));
+        if (x.keys.length > MAX_DEVICES + 8) x.keys.splice(0, x.keys.length - (MAX_DEVICES + 8));
+      });
+      res.json(view(r.rec, { pid: r.rec.pid, key: deviceKey, name: r.rec.name || "", token: tok.out.t }));
     } catch (e) { res.status(500).json({ ok: false }); }
   });
 

@@ -288,7 +288,7 @@
         '<div class="aw-pass aw-pass-guest">\uD83C\uDF9F\uFE0F WALK-IN \u00B7 FREE PLAY</div>' +
         '<form class="aw-guest-form" id="awGuestForm" autocomplete="off">' +
           '<label for="awGuestName">' + (s.isGuestSaved ? "Change your player name" : "Pick a player name") + '</label>' +
-          '<div class="aw-row"><input type="text" id="awGuestName" maxlength="16" placeholder="e.g. Gav B" value="' + esc(s.isGuestSaved ? s.name : "") + '">' +
+          '<div class="aw-row"><input type="text" id="awGuestName" maxlength="16" placeholder="e.g. Sam" value="' + esc(s.isGuestSaved ? s.name : "") + '">' +
           '<button type="submit" class="aw-btn aw-btn-gold" id="awGuestSave">SAVE</button></div></form>' +
         (s.guestPreview ? "" :
           '<button type="button" class="aw-pin-toggle" id="awPinToggle" aria-expanded="' + (ui.pinOpen ? "true" : "false") + '">\uD83D\uDD11 Owner PIN</button>' +
