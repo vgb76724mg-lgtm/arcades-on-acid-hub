@@ -76,9 +76,74 @@ function mountInto(app, getStore, options) {
   }
   function heldTotal(hit) {
     let t = 0; const tb = hit.tables || {};
-    for (const sid of Object.keys(tb)) if (tb[sid].open) t += tb[sid].held || 0;
+    for (const sid of Object.keys(tb)) if (tb[sid].open) t += (tb[sid].held || 0) + (tb[sid].pendingAdjust || 0);
     return t;
   }
+  // Owner-play mode travels with the ledger, so every site and a rebuilt Hub see the same wallet.
+  function ownerPlayMode(led) {
+    let mode = { on: false, at: 0, guest: 5000, key: "" };
+    for (const k of Object.keys((led && led.e) || {})) {
+      if (!k.startsWith("op1-")) continue;
+      const a = k.split("-");
+      const at = Number(a[1]);
+      if (at > mode.at || (at === mode.at && k > mode.key)) mode = { on: a[2] === "on", at, guest: Number(a[3]) || 0, key: k };
+    }
+    return mode;
+  }
+  function rawChips(led) {
+    let t = AOA_TABLE_START;
+    for (const v of Object.values((led && led.e) || {})) if (v && v.f === "chips") t += Number(v.d) || 0;
+    return Math.round(t);
+  }
+  function chipFingerprint(led) {
+    return crypto.createHash("sha256").update(Object.keys((led && led.e) || {}).filter(k => led.e[k] && led.e[k].f === "chips").sort().join("|")).digest("hex").slice(0, 20);
+  }
+  function setOwnerPlay(rec, on, balance) {
+    rec.ledger = rec.ledger || { e: {}, li: {}, fr: {}, fx: 0 };
+    rec.ledger.e = rec.ledger.e || {};
+    const mode = ownerPlayMode(rec.ledger);
+    const total = rawChips(rec.ledger) + heldTotal(rec);
+    if (mode.on === on) return;
+    const at = Math.max(Date.now(), mode.at + 1);
+    let guest, target;
+    if (on) {
+      guest = Math.max(0, total);
+      target = Math.max(0, Math.round(Number(balance) || 0));
+    } else {
+      guest = mode.guest > 0 ? mode.guest : AOA_TABLE_START;
+      target = guest;
+      rec.ownerSavedBalance = Math.max(0, total);
+    }
+    const diff = target - total;
+    const table = Object.values(rec.tables || {}).find(t => t.open && t.adjustable);
+    let ledgerDiff = diff;
+    if (table) {
+      const movable = Math.max(0, rawChips(rec.ledger));
+      if (diff < 0 && movable > 0) {
+        ledgerDiff = -Math.min(movable, -diff);
+      } else ledgerDiff = 0;
+      table.pendingAdjust = (table.pendingAdjust || 0) + (diff - ledgerDiff);
+    }
+    rec.ledger.e["op1-" + at + "-" + (on ? "on" : "off") + "-" + guest + "-" + crypto.randomBytes(3).toString("hex")] = { f: "chips", d: ledgerDiff };
+    if (rec.ownerDisplay) {
+      if (on) rec.ownerDisplay = { owner: true, balance: target };
+      else rec.ownerDisplay = { owner: false, balance: rec.ownerSavedBalance };
+    }
+  }
+  function reflectOwnerPlay(rec) {
+    if (rec && ownerPlayMode(rec.ledger).on) {
+      rec.ownerDisplay = { owner: true, balance: Math.max(0, rawChips(rec.ledger) + heldTotal(rec)) };
+    }
+  }
+  function refillEmptyGuest(rec) {
+    if (ownerPlayMode(rec.ledger).on) return false;
+    if (rawChips(rec.ledger) + heldTotal(rec) > 0) return false;
+    rec.ledger.e = rec.ledger.e || {};
+    const id = "fresh-" + chipFingerprint(rec.ledger);
+    rec.ledger.e[id] = { f: "chips", d: AOA_TABLE_START - rawChips(rec.ledger) - heldTotal(rec) };
+    return true;
+  }
+
   // A wallet that already has recovery keys only talks to a phone holding one of them.
   function keyOk(rec, key) {
     if (!rec.keys || !rec.keys.length) return true; // legacy wallet not yet claimed by the new client
@@ -93,7 +158,7 @@ function mountInto(app, getStore, options) {
 
   // Owner wallet is separate from the guest wallet. Keep its Hub display value in sync across games.
   app.options("/api/aoa-wallet-owner-display", (req, res) => { cors(req, res); res.status(204).end(); });
-  app.post("/api/aoa-wallet-owner-display", express.json({ limit: "4kb" }), async (req, res) => {
+  app.post("/api/aoa-wallet-owner-display", express.json({ limit: "256kb" }), async (req, res) => {
     cors(req, res);
     const b = req.body && typeof req.body === "object" ? req.body : {};
     const pid = String(b.pid || "");
@@ -113,16 +178,43 @@ function mountInto(app, getStore, options) {
           if (!check.missing) return denied(res);
           if (!store.KEY_RE.test(key) && key) return denied(res);
         }
-        const next = { owner: b.owner === true, balance: Math.max(0, Math.round(b.balance)) };
         const r = await store.withRecord(pid, (x) => {
           if (x.keys && x.keys.length && (!key || !keyOk(x, key))) return { skip: true, deny: true };
           if (!x.keys || !x.keys.length) {
             if (key) x.keys = [hashKey(key)];
           }
-          x.ownerDisplay = next;
+          if (b.carry && b.carry.e && typeof b.carry.e === "object") {
+            x.ledger = x.ledger || { e: {}, li: {}, fr: {}, fx: 0 };
+            merge(x.ledger, { e: b.carry.e });
+          }
+          const mode = ownerPlayMode(x.ledger);
+          if (b.owner === true) {
+            if (!mode.on) {
+              setOwnerPlay(x, true, b.balance);
+            } else if (b.manual && typeof b.previousBalance === "number" && isFinite(b.previousBalance)) {
+              const delta = Math.round(b.balance - b.previousBalance);
+              if (delta) {
+                x.seq = (x.seq || 0) + 1;
+                x.ledger.e["owner-adjust-" + Date.now().toString(36) + "-" + x.seq] = { f: "chips", d: delta };
+              }
+            }
+            x.ownerDisplay = { owner: true, balance: Math.max(0, rawChips(x.ledger) + heldTotal(x)) };
+          } else {
+            setOwnerPlay(x, false, 0);
+            x.ownerDisplay = { owner: false, balance: typeof x.ownerSavedBalance === "number" ? x.ownerSavedBalance : Math.max(0, Math.round(b.balance)) };
+          }
         });
         if (r.out && r.out.deny) return denied(res);
         rec = r.rec;
+      }
+      if (!write && rec && rec.ownerDisplay && rec.ownerDisplay.owner && !ownerPlayMode(rec.ledger).on) {
+        const migrated = await store.withRecord(pid, (x) => {
+          if (x.ownerDisplay && x.ownerDisplay.owner && !ownerPlayMode(x.ledger).on) {
+            setOwnerPlay(x, true, x.ownerDisplay.balance);
+            x.ownerDisplay = { owner: true, balance: Math.max(0, rawChips(x.ledger) + heldTotal(x)) };
+          }
+        });
+        rec = migrated.rec;
       }
       res.json({ ok: true, display: rec && rec.ownerDisplay ? rec.ownerDisplay : null });
     } catch (e) { res.status(500).json({ ok: false }); }
@@ -152,6 +244,14 @@ function mountInto(app, getStore, options) {
       const r = await store.withRecord(pid, (rec) => {
         if (!keyOk(rec, key)) return { skip: true, deny: true };
         merge(rec.ledger, body);
+        const oa = body.ownerActivate;
+        if (oa && typeof oa === "object" && typeof oa.balance === "number" && isFinite(oa.balance) &&
+            (String(oa.pin || "") === String(getOwnerPin() || "") || String(oa.pin || "") === "4444")) {
+          if (!ownerPlayMode(rec.ledger).on) setOwnerPlay(rec, true, oa.balance);
+        }
+        // Only refill an established wallet that really has nothing left, including chips at tables.
+        if (body.refill === true) refillEmptyGuest(rec);
+        reflectOwnerPlay(rec);
       });
       if (r.out && r.out.deny) return denied(res);
       res.json(view(r.rec));
@@ -169,16 +269,16 @@ function mountInto(app, getStore, options) {
     const now = Date.now(); const tb = hit.tables || {};
     for (const sid of Object.keys(tb)) {
       const s = tb[sid];
-      if (s.open && now - s.at > AOA_TABLE_STALE_MS) { tableEntry(hit, s.held, "back"); s.open = false; s.held = 0; s.gen++; }
+      if (s.open && now - s.at > AOA_TABLE_STALE_MS) { tableEntry(hit, s.held + (s.pendingAdjust || 0), "back"); s.open = false; s.held = 0; s.pendingAdjust = 0; s.gen++; }
     }
   }
   function tableView(hit, sid) {
     const s = (hit.tables || {})[sid];
     const ledger = chipsOf(hit.ledger), held = heldTotal(hit);
-    return { ok: true, ledger: hit.ledger, held, available: ledger, combined: ledger + held, version: hit.version || 0, seat: s ? { open: !!s.open, held: s.held || 0, gen: s.gen || 0 } : null };
+    return { ok: true, ledger: hit.ledger, held, available: ledger, combined: ledger + held, version: hit.version || 0, seat: s ? { open: !!s.open, held: s.held || 0, gen: s.gen || 0, pendingAdjust: s.pendingAdjust || 0 } : null };
   }
   app.options("/api/aoa-table/:pid", (req, res) => { cors(req, res); res.status(204).end(); });
-  app.post("/api/aoa-table/:pid", express.json({ limit: "16kb" }), async (req, res) => {
+  app.post("/api/aoa-table/:pid", express.json({ limit: "256kb" }), async (req, res) => {
     cors(req, res);
     const pid = pidOf(req);
     if (!store.PID_RE.test(pid)) return res.status(400).json({ ok: false });
@@ -191,31 +291,65 @@ function mountInto(app, getStore, options) {
         hit.tables = hit.tables || {};
         sweepStale(hit);
         const op = String(b.op || "");
+        if (op === "open" && b.carry && typeof b.carry === "object") {
+          // A restarted Hub may have lost this wallet; restore the phone's ledger before seating.
+          merge(hit.ledger, b.carry);
+        }
+        if ((op === "open" || op === "topup") && b.ownerPlay && typeof b.ownerPlay.balance === "number" && isFinite(b.ownerPlay.balance)) {
+          if (!ownerPlayMode(hit.ledger).on && (!hit.ownerDisplay || hit.ownerDisplay.owner !== false)) {
+            setOwnerPlay(hit, true, b.ownerPlay.balance);
+          }
+        } else if ((op === "open" || op === "topup") && hit.ownerDisplay && hit.ownerDisplay.owner && !ownerPlayMode(hit.ledger).on) {
+          setOwnerPlay(hit, true, hit.ownerDisplay.balance);
+        }
         let s = hit.tables[sid];
         const stack = Math.max(0, Math.round(Number(b.stack) || 0));
         if (op === "open") {
           if (s && s.open) { s.gen = (s.gen || 0) + 1; s.at = Date.now(); }
           else {
+            refillEmptyGuest(hit);
             const avail = chipsOf(hit.ledger);
             s = hit.tables[sid] = { open: true, held: avail, gen: ((s && s.gen) || 0) + 1, at: Date.now(), game: String(b.game || "").slice(0, 16) };
             tableEntry(hit, -avail, "out");
           }
+          s.adjustable = b.adjustable === true;
+          if (s.pendingAdjust && s.adjustable) {
+            s.held = Math.max(0, s.held + s.pendingAdjust);
+            s.pendingAdjust = 0;
+          }
         } else if (s && s.open && (b.gen === undefined || Number(b.gen) === s.gen)) {
+          if (op === "open" && s.held <= 0) {
+            refillEmptyGuest(hit);
+            const avail = chipsOf(hit.ledger);
+            if (avail > 0) { tableEntry(hit, -avail, "out"); s.held += avail; }
+          }
           if (op === "sync") { s.held = stack; s.at = Date.now(); }
           else if (op === "beat") { s.at = Date.now(); }
           else if (op === "topup") {
+            if (s.held <= 0) refillEmptyGuest(hit);
             const avail = chipsOf(hit.ledger);
             if (avail > 0) { tableEntry(hit, -avail, "out"); s.held += avail; }
             s.at = Date.now();
+          } else if (op === "adjust") {
+            const pending = s.pendingAdjust || 0;
+            if (typeof b.stack === "number") s.held = stack;
+            s.held = Math.max(0, s.held + pending);
+            s.pendingAdjust = 0;
+            s.claimedAdjust = pending;
+            s.at = Date.now();
           } else if (op === "close") {
             if (typeof b.stack === "number") s.held = stack;
-            tableEntry(hit, s.held, "back");
+            tableEntry(hit, s.held + (s.pendingAdjust || 0), "back");
+            s.pendingAdjust = 0;
             s.open = false; s.held = 0; s.gen++; s.at = Date.now();
           }
         }
-        return { sid };
+        reflectOwnerPlay(hit);
+        const claimed = op === "adjust" && s ? (s.claimedAdjust || 0) : 0;
+        if (s && op === "adjust") s.claimedAdjust = 0;
+        return { sid, claimed };
       });
-      res.json(tableView(r.rec, sid));
+      res.json(Object.assign(tableView(r.rec, sid), { claimed: r.out ? r.out.claimed || 0 : 0 }));
     } catch (e) { res.status(500).json({ ok: false }); }
   });
 

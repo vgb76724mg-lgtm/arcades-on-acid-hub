@@ -54,6 +54,8 @@ export function loadWallet() {
     S = Object.assign({}, local || {}, ck);
     if (local && local.hist && !ck.hist) S.hist = local.hist;
   } else S = Object.assign({}, local || {});
+  // The shared wallet keeps this site's local record current, including the owner's playable balance.
+  if (window.__aoaSharedWallet && local && typeof local.chips === "number" && Number.isFinite(local.chips)) S.chips = local.chips;
   if (typeof S.chips !== "number" || !Number.isFinite(S.chips)) S.chips = STARTER_CHIPS;
   return S;
 }
